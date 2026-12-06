@@ -77,7 +77,15 @@ class ManageSettings extends Page
                 TextInput::make('min_order_amount')->label('সর্বনিম্ন অর্ডার মূল্য (৳)')->numeric()->minValue(0)->required(),
                 TextInput::make('low_stock_threshold')->label('কম স্টক সতর্কতা (পরিমাণ)')->numeric()->integer()->minValue(0)->required(),
                 Textarea::make('invoice_note')->label('ইনভয়েসের নিচের লেখা')->rows(2)->columnSpanFull(),
+                TextInput::make('invoice_shipping_note')->label('ডেলিভারি চার্জ নিয়ে নোট (ইনভয়েস, চেকআউট ও অর্ডার পেজে)')->columnSpanFull(),
             ]),
+            Section::make('রেফারেল ওয়ালেট')->columns(3)
+                ->description('কেউ রেফারেন্স নাম্বার দিয়ে রেজিস্ট্রেশন করলে, তার প্রতিটি ডেলিভারি সম্পন্ন অর্ডারের পণ্যের দামের উপর রেফারকারীর ওয়ালেটে টাকা জমা হয়।')
+                ->schema([
+                    Toggle::make('referral_enabled')->label('রেফারেল চালু')->columnSpanFull(),
+                    TextInput::make('referral_per_amount')->label('প্রতি কত টাকার অর্ডারে')->prefix('৳')->numeric()->minValue(1)->required(),
+                    TextInput::make('referral_reward')->label('কত টাকা জমা হবে')->prefix('৳')->numeric()->minValue(0)->required(),
+                ]),
             Section::make('পয়েন্ট ও গিফট')->columns(2)->schema([
                 Toggle::make('points_enabled')->label('পয়েন্ট সিস্টেম চালু')->columnSpanFull(),
                 TextInput::make('points_per_amount')->label('কত টাকার কেনাকাটায় ১ পয়েন্ট')->prefix('৳')

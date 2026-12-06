@@ -4,11 +4,13 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Models\Concerns\LogsBackofficeChanges;
+use App\Support\Phone;
 use App\Support\Settings;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +25,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'business_name', 'address', 'city',
-        'role', 'customer_group_id', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
+        'role', 'customer_group_id', 'referred_by', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -35,6 +37,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'approved_at' => 'datetime',
             'last_login_at' => 'datetime',
             'points_balance' => 'integer',
+            'wallet_balance' => 'decimal:2',
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
@@ -46,6 +49,28 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function customerGroup(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class);
+    }
+
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by');
+    }
+
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by');
+    }
+
+    /** Active customer whose mobile number matches (any of 01X.., 8801X.., +8801X..). */
+    public static function findCustomerByPhone(?string $phone): ?self
+    {
+        $local = Phone::local($phone);
+        if ($local === null) {
+            return null;
+        }
+
+        return self::where('role', Role::Customer)->where('is_active', true)
+            ->whereIn('phone', [$local, '88'.$local, '+88'.$local])->orderBy('id')->first();
     }
 
     public function orders(): HasMany
@@ -75,7 +100,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /** Customers who can't see prices yet: email not verified, or awaiting admin approval when that is on. */
-    public function scopePendingCustomers(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    public function scopePendingCustomers(Builder $q): Builder
     {
         return $q->where('role', Role::Customer)->where('is_active', true)->where(function ($q) {
             $q->whereNull('email_verified_at');

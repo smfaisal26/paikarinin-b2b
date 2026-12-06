@@ -182,6 +182,11 @@ class SteadfastService
                 }
             }
 
+            // Courier gave up / sent it back: mark the order returned (stock comes back, no due).
+            if ($status === 'cancelled' && $order->status === OrderStatus::Shipped) {
+                $this->orders->changeStatus($order, OrderStatus::Returned, 'Steadfast: '.self::STATUSES[$status]);
+            }
+
             return $order->fresh();
         });
     }

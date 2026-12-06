@@ -172,6 +172,78 @@ class OrderService
         });
     }
 
+    /**
+     * Admin edit of an open order (items, prices, discount, delivery charge, shipping info).
+     * Stock is adjusted by the difference, totals and due are recalculated.
+     *
+     * @param  array<int, array{product_id:int, quantity:int, unit_price:float|string}>  $lines
+     * @param  array<string, mixed>  $data  discount, shipping_charge, shipping_* fields, admin_note
+     */
+    public function update(Order $order, array $lines, array $data): Order
+    {
+        if (! $order->status->isEditable()) {
+            throw ValidationException::withMessages(['status' => "{$order->status->label()} অর্ডার এডিট করা যাবে না।"]);
+        }
+
+        $newLines = collect($lines)
+            ->filter(fn ($l) => filled($l['product_id'] ?? null) && (int) ($l['quantity'] ?? 0) > 0)
+            ->groupBy(fn ($l) => (int) $l['product_id'])
+            ->map(fn ($g) => ['quantity' => (int) $g->sum('quantity'), 'unit_price' => max(0, (float) $g->first()['unit_price'])]);
+
+        if ($newLines->isEmpty()) {
+            throw ValidationException::withMessages(['items' => 'কমপক্ষে একটি পণ্য দিন।']);
+        }
+
+        return DB::transaction(function () use ($order, $newLines, $data) {
+            $order->load('items.product');
+            $oldQty = $order->items->groupBy('product_id')->map(fn ($g) => (int) $g->sum('quantity'));
+            $products = Product::withTrashed()->whereIn('id', $newLines->keys()->merge($oldQty->keys())->unique())->get()->keyBy('id');
+
+            $order->items()->delete();
+            foreach ($newLines as $productId => $line) {
+                $product = $products->get($productId);
+                if (! $product) {
+                    throw ValidationException::withMessages(['items' => 'একটি পণ্য পাওয়া যায়নি।']);
+                }
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'sku' => $product->sku,
+                    'unit' => $product->unit,
+                    'quantity' => $line['quantity'],
+                    'unit_price' => round($line['unit_price'], 2),
+                    'line_total' => round($line['unit_price'] * $line['quantity'], 2),
+                ]);
+            }
+
+            foreach ($products as $product) {
+                $diff = (int) ($newLines[$product->id]['quantity'] ?? 0) - (int) ($oldQty[$product->id] ?? 0);
+                if ($diff !== 0 && $product->track_stock) {
+                    $this->inventory->move($product, -$diff, 'order_edit', $order);
+                }
+            }
+
+            $old = $order->total;
+            $subtotal = round($newLines->sum(fn ($l) => round($l['unit_price'] * $l['quantity'], 2)), 2);
+            $discount = min(max(0, (float) ($data['discount'] ?? $order->discount)), $subtotal);
+            $shippingCharge = max(0, (float) ($data['shipping_charge'] ?? $order->shipping_charge));
+
+            $order->fill(collect($data)->only(['shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city', 'shipping_area', 'admin_note'])->all());
+            $order->subtotal = $subtotal;
+            $order->discount = $discount;
+            $order->shipping_charge = $shippingCharge;
+            $order->total = round($subtotal - $discount + $shippingCharge, 2);
+            $order->save();
+            $order->refreshPaymentTotals();
+
+            Activity::log('order.edited', "অর্ডার {$order->order_number} এডিট (৳{$old} → ৳{$order->total})", $order, [
+                'items' => $newLines->all(),
+            ]);
+
+            return $order->load('items');
+        });
+    }
+
     public function changeStatus(Order $order, OrderStatus $to, ?string $note = null): Order
     {
         if (! $order->status->canTransitionTo($to)) {
@@ -188,6 +260,7 @@ class OrderService
                 OrderStatus::Shipped => $order->shipped_at = now(),
                 OrderStatus::Delivered => $order->delivered_at = now(),
                 OrderStatus::Cancelled => $order->cancelled_at = now(),
+                OrderStatus::Returned => $order->returned_at = now(),
                 default => null,
             };
             if ($note) {
@@ -197,12 +270,13 @@ class OrderService
 
             if ($to === OrderStatus::Delivered) {
                 app(PointService::class)->awardForOrder($order);
+                app(WalletService::class)->creditReferral($order);
             }
 
-            if ($to === OrderStatus::Cancelled) {
+            if ($to->isClosedWithoutSale()) {
                 foreach ($order->items as $item) {
                     if ($item->product && $item->product->track_stock) {
-                        $this->inventory->move($item->product, $item->quantity, 'cancel', $order);
+                        $this->inventory->move($item->product, $item->quantity, $to === OrderStatus::Returned ? 'return' : 'cancel', $order);
                     }
                 }
                 $order->refreshPaymentTotals();

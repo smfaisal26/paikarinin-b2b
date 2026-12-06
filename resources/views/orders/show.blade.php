@@ -29,9 +29,10 @@
                 <p class="flex justify-between border-t border-gray-100 pt-1 text-base font-bold"><span>মোট</span><span>৳{{ number_format($order->total, 2) }}</span></p>
                 <p class="flex justify-between"><span>পরিশোধিত</span><span>৳{{ number_format($order->paid_amount, 2) }}</span></p>
                 <p class="flex justify-between font-semibold text-red-600"><span>বাকি</span><span>৳{{ number_format($order->due_amount, 2) }}</span></p>
+                @if(! empty($settings['invoice_shipping_note']))<p class="text-xs" style="color:#b45309">* {{ $settings['invoice_shipping_note'] }}</p>@endif
                 <p class="pt-1 text-gray-500">পেমেন্ট: {{ $order->payment_method->label() }}</p>
                 @php($orderPoints = app(\App\Services\PointService::class)->pointsForOrder($order))
-                @if($orderPoints > 0 && $order->status !== \App\Enums\OrderStatus::Cancelled)
+                @if($orderPoints > 0 && ! $order->status->isClosedWithoutSale())
                     <p class="text-brand-700">🎁 {{ $order->status === \App\Enums\OrderStatus::Delivered ? 'এই অর্ডারে পেয়েছেন' : 'ডেলিভারির পর পাবেন' }}: {{ number_format($orderPoints) }} পয়েন্ট</p>
                 @endif
             </div>

@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Courier\SteadfastService;
 use App\Services\OrderService;
+use App\Services\PricingService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -98,12 +99,15 @@ class OrderResource extends Resource
                 TextInput::make('shipping_phone')->label('প্রাপকের মোবাইল')->tel()->required(),
                 Textarea::make('shipping_address')->label('ডেলিভারি ঠিকানা')->required()->rows(2)->columnSpanFull(),
                 TextInput::make('shipping_city')->label('জেলা / শহর'),
-                Select::make('shipping_area')->label('এলাকা')->options(['inside_dhaka' => 'ঢাকার ভেতরে', 'outside_dhaka' => 'ঢাকার বাইরে'])->default('outside_dhaka')->required(),
+                Select::make('shipping_area')->label('এলাকা')->options(['inside_dhaka' => 'ঢাকার ভেতরে', 'outside_dhaka' => 'ঢাকার বাইরে'])->default('outside_dhaka')->required()
+                    ->live()->afterStateUpdated(fn (Set $set, $state) => $set('shipping_override', app(OrderService::class)->shippingCharge((string) $state))),
             ]),
             Section::make('পেমেন্ট')->columnSpan(1)->schema([
                 Select::make('payment_method')->label('পেমেন্ট পদ্ধতি')->options(PaymentMethod::options())->default(PaymentMethod::Cod->value)->required(),
                 TextInput::make('discount')->label('ছাড় (৳)')->numeric()->minValue(0)->default(0),
-                TextInput::make('shipping_override')->label('ডেলিভারি চার্জ (খালি = সেটিংস অনুযায়ী)')->numeric()->minValue(0),
+                TextInput::make('shipping_override')->label('ডেলিভারি চার্জ (৳)')->numeric()->minValue(0)
+                    ->default(fn () => app(OrderService::class)->shippingCharge('outside_dhaka'))
+                    ->helperText('এলাকা বদলালে সেটিংস অনুযায়ী বসে যায়, চাইলে নিজে বদলান।'),
                 Textarea::make('admin_note')->label('অভ্যন্তরীণ নোট')->rows(2),
             ]),
             Section::make('পণ্য')->columnSpanFull()->schema([
@@ -307,6 +311,65 @@ class OrderResource extends Resource
                     $action->halt();
                 }
             });
+    }
+
+    /** Admin edits an open order: items, prices, discount, delivery charge, shipping info. */
+    public static function editOrderAction(): Action
+    {
+        return Action::make('editOrder')->label('অর্ডার এডিট')->icon(Heroicon::OutlinedPencilSquare)->color('warning')
+            ->visible(fn (Order $record) => $record->status->isEditable())
+            ->modalWidth('5xl')
+            ->fillForm(fn (Order $record) => [
+                'items' => $record->items->map(fn ($i) => ['product_id' => $i->product_id, 'quantity' => $i->quantity, 'unit_price' => (float) $i->unit_price])->all(),
+                'discount' => (float) $record->discount,
+                'shipping_charge' => (float) $record->shipping_charge,
+                'shipping_name' => $record->shipping_name,
+                'shipping_phone' => $record->shipping_phone,
+                'shipping_address' => $record->shipping_address,
+                'shipping_city' => $record->shipping_city,
+                'shipping_area' => $record->shipping_area,
+                'admin_note' => $record->admin_note,
+            ])
+            ->schema(fn (Order $record) => [
+                TextEntry::make('courier_warning')->hiddenLabel()->color('danger')
+                    ->state('এই অর্ডার কুরিয়ারে পাঠানো হয়েছে। এখানে বদলালে কুরিয়ারের COD অ্যামাউন্ট নিজে থেকে বদলাবে না — Steadfast প্যানেলেও ঠিক করুন।')
+                    ->visible($record->sentToCourier()),
+                Repeater::make('items')->label('পণ্য')->minItems(1)->columns(4)->addActionLabel('পণ্য যোগ করুন')
+                    ->schema([
+                        Select::make('product_id')->label('পণ্য')->required()->searchable()->columnSpan(2)
+                            ->getSearchResultsUsing(fn (string $search) => Product::active()->search($search)->limit(30)->get()
+                                ->mapWithKeys(fn (Product $p) => [$p->id => "{$p->name} [{$p->sku}] — স্টক {$p->stock_qty}"]))
+                            ->getOptionLabelUsing(fn ($value) => Product::withTrashed()->find($value)?->name)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, $state) use ($record) {
+                                $p = Product::with(['groupPrices', 'priceTiers'])->find($state);
+                                $qty = max(1, (int) ($p?->moq ?? 1));
+                                $set('quantity', $qty);
+                                $set('unit_price', $p ? app(PricingService::class)->unitPrice($p, $record->customer?->pricingGroup(), $qty) : null);
+                            }),
+                        TextInput::make('quantity')->label('পরিমাণ')->numeric()->integer()->minValue(1)->required(),
+                        TextInput::make('unit_price')->label('দর (৳)')->numeric()->minValue(0)->required(),
+                    ]),
+                Grid::make(3)->schema([
+                    TextInput::make('discount')->label('ছাড় (৳)')->numeric()->minValue(0)->default(0),
+                    TextInput::make('shipping_charge')->label('ডেলিভারি চার্জ (৳)')->numeric()->minValue(0)->required(),
+                    Select::make('shipping_area')->label('এলাকা')->options(['inside_dhaka' => 'ঢাকার ভেতরে', 'outside_dhaka' => 'ঢাকার বাইরে'])->required(),
+                    TextInput::make('shipping_name')->label('প্রাপকের নাম')->required(),
+                    TextInput::make('shipping_phone')->label('প্রাপকের মোবাইল')->tel()->required(),
+                    TextInput::make('shipping_city')->label('জেলা / শহর'),
+                ]),
+                Textarea::make('shipping_address')->label('ডেলিভারি ঠিকানা')->required()->rows(2),
+                Textarea::make('admin_note')->label('অভ্যন্তরীণ নোট')->rows(2),
+            ])
+            ->action(function (Order $record, array $data, Action $action) {
+                try {
+                    app(OrderService::class)->update($record, $data['items'] ?? [], $data);
+                } catch (ValidationException $e) {
+                    Notification::make()->title('অর্ডার আপডেট হয়নি')->body(collect($e->errors())->flatten()->implode("\n"))->danger()->send();
+                    $action->halt();
+                }
+            })
+            ->successNotificationTitle('অর্ডার আপডেট হয়েছে');
     }
 
     public static function paymentAction(): Action

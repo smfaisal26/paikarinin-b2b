@@ -20,7 +20,7 @@ class Order extends Model
         'subtotal', 'discount', 'shipping_charge', 'total', 'paid_amount', 'due_amount',
         'shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city', 'shipping_area',
         'customer_note', 'admin_note', 'courier', 'courier_consignment_id', 'courier_tracking_code',
-        'courier_status', 'courier_cod_amount', 'courier_sent_at', 'courier_updated_at', 'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at',
+        'courier_status', 'courier_cod_amount', 'courier_sent_at', 'courier_updated_at', 'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'returned_at',
     ];
 
     protected function casts(): array
@@ -40,6 +40,7 @@ class Order extends Model
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'returned_at' => 'datetime',
             'courier_cod_amount' => 'decimal:2',
             'courier_sent_at' => 'datetime',
             'courier_updated_at' => 'datetime',
@@ -73,7 +74,7 @@ class Order extends Model
 
     public function scopeOpen(Builder $q): Builder
     {
-        return $q->where('status', '!=', OrderStatus::Cancelled);
+        return $q->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Returned]);
     }
 
     public function sentToCourier(): bool
@@ -90,7 +91,7 @@ class Order extends Model
 
     public function isCancelled(): bool
     {
-        return $this->status === OrderStatus::Cancelled;
+        return $this->status->isClosedWithoutSale();
     }
 
     /** Recalculate paid/due/payment status from the payments table. */

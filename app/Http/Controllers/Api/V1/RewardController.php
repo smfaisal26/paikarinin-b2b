@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\PointTransaction;
 use App\Models\Reward;
 use App\Models\RewardClaim;
+use App\Models\WalletTransaction;
 use App\Services\PointService;
+use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,6 +26,25 @@ class RewardController extends Controller
             'history' => PointTransaction::where('user_id', $user->id)->latest()->limit(50)->get()
                 ->map(fn (PointTransaction $t) => [
                     'id' => $t->id, 'points' => $t->points, 'type' => $t->type, 'type_label' => $t->typeLabel(),
+                    'note' => $t->note, 'created_at' => $t->created_at?->toIso8601String(),
+                ]),
+        ]]);
+    }
+
+    public function wallet(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json(['data' => [
+            'balance' => (float) $user->wallet_balance,
+            'referral_enabled' => (bool) Settings::get('referral_enabled', true),
+            'referral_per_amount' => (float) Settings::get('referral_per_amount', 200),
+            'referral_reward' => (float) Settings::get('referral_reward', 0.5),
+            'referral_code' => $user->phone,
+            'referrals_count' => $user->referrals()->count(),
+            'history' => WalletTransaction::where('user_id', $user->id)->latest()->limit(50)->get()
+                ->map(fn ($t) => [
+                    'id' => $t->id, 'amount' => (float) $t->amount, 'type' => $t->type, 'type_label' => $t->typeLabel(),
                     'note' => $t->note, 'created_at' => $t->created_at?->toIso8601String(),
                 ]),
         ]]);

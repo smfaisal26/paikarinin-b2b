@@ -64,3 +64,15 @@ document.querySelectorAll('[data-copy-target]').forEach((btn) => {
         setTimeout(() => { btn.textContent = old; }, 2000);
     });
 });
+
+// Copy an input's value (referral link)
+document.querySelectorAll('[data-copy-input]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+        const input = document.getElementById(btn.dataset.copyInput);
+        if (!input) return;
+        try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+        const old = btn.textContent;
+        btn.textContent = btn.dataset.copiedLabel;
+        setTimeout(() => { btn.textContent = old; }, 2000);
+    });
+});

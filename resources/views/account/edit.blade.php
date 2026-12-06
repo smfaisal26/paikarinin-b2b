@@ -37,4 +37,33 @@
             <button class="btn-primary">পরিবর্তন করুন</button>
         </form>
     </div>
+
+    @if($user->isCustomer())
+        @php($wallet = app(\App\Services\WalletService::class))
+        <section class="mt-6 grid gap-6 lg:grid-cols-3">
+            <div class="card p-5">
+                <p class="text-sm text-gray-500">💰 রেফারেল ওয়ালেট</p>
+                <p class="mt-1 text-3xl font-bold text-brand-700">৳{{ number_format((float) $user->wallet_balance, 2) }}</p>
+                <p class="mt-3 text-sm text-gray-600">কেউ রেজিস্ট্রেশনের সময় আপনার মোবাইল নাম্বার (<strong>{{ \App\Support\Phone::local($user->phone) ?? $user->phone }}</strong>) রেফারেন্স হিসেবে দিলে, তার প্রতিটি ডেলিভারি হওয়া অর্ডারে প্রতি ৳{{ number_format((float) $settings['referral_per_amount']) }}-এ ৳{{ number_format((float) $settings['referral_reward'], 2) }} আপনার ওয়ালেটে জমা হবে।</p>
+                @if(\App\Support\Phone::local($user->phone))
+                    <div class="mt-3 flex gap-2">
+                        <input id="ref-link" class="input py-2 text-sm" readonly value="{{ route('register', ['ref' => \App\Support\Phone::local($user->phone)]) }}">
+                        <button type="button" class="btn-outline shrink-0 px-3 py-2 text-sm" data-copy-input="ref-link" data-copied-label="✔">কপি</button>
+                    </div>
+                @endif
+                <p class="mt-3 text-sm">আপনার রেফারে যোগ দিয়েছেন: <strong>{{ $user->referrals()->count() }}</strong> জন</p>
+            </div>
+            <div class="card p-5 lg:col-span-2">
+                <h2 class="mb-3 font-bold">ওয়ালেটের হিসাব</h2>
+                @forelse($user->hasMany(\App\Models\WalletTransaction::class)->latest()->limit(20)->get() as $tx)
+                    <div class="flex items-center gap-3 border-t border-gray-100 py-2 text-sm first:border-0">
+                        <div class="flex-1"><p class="font-medium">{{ $tx->typeLabel() }}</p><p class="text-xs text-gray-500">{{ $tx->created_at->format('d M Y') }} · {{ $tx->note }}</p></div>
+                        <p class="font-bold {{ $tx->amount >= 0 ? 'text-green-700' : 'text-red-600' }}">{{ $tx->amount >= 0 ? '+' : '' }}৳{{ number_format((float) $tx->amount, 2) }}</p>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-500">এখনো কোনো লেনদেন নেই।</p>
+                @endforelse
+            </div>
+        </section>
+    @endif
 </x-app-layout>

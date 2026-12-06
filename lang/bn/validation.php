@@ -37,6 +37,7 @@ return [
         'name' => 'নাম',
         'email' => 'ইমেইল',
         'phone' => 'মোবাইল নম্বর',
+        'reference_phone' => 'রেফারেন্স মোবাইল নাম্বার',
         'password' => 'পাসওয়ার্ড',
         'current_password' => 'বর্তমান পাসওয়ার্ড',
         'business_name' => 'ব্যবসার নাম',

@@ -14,6 +14,7 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            OrderResource::editOrderAction()->after(fn () => $this->record->refresh()->load('items')),
             OrderResource::statusAction()->after(fn () => $this->refreshFormData(['status'])),
             OrderResource::steadfastSendAction(),
             OrderResource::steadfastRefreshAction(),

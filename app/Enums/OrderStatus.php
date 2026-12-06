@@ -10,6 +10,7 @@ enum OrderStatus: string
     case Shipped = 'shipped';
     case Delivered = 'delivered';
     case Cancelled = 'cancelled';
+    case Returned = 'returned';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum OrderStatus: string
             self::Shipped => 'কুরিয়ারে পাঠানো',
             self::Delivered => 'ডেলিভারি সম্পন্ন',
             self::Cancelled => 'বাতিল',
+            self::Returned => 'রিটার্ন',
         };
     }
 
@@ -30,7 +32,7 @@ enum OrderStatus: string
             self::Confirmed, self::Processing => 'info',
             self::Shipped => 'primary',
             self::Delivered => 'success',
-            self::Cancelled => 'danger',
+            self::Cancelled, self::Returned => 'danger',
         };
     }
 
@@ -41,9 +43,21 @@ enum OrderStatus: string
             self::Pending => [self::Confirmed, self::Cancelled],
             self::Confirmed => [self::Processing, self::Shipped, self::Cancelled],
             self::Processing => [self::Shipped, self::Cancelled],
-            self::Shipped => [self::Delivered, self::Cancelled],
-            self::Delivered, self::Cancelled => [],
+            self::Shipped => [self::Delivered, self::Returned, self::Cancelled],
+            self::Delivered, self::Cancelled, self::Returned => [],
         };
+    }
+
+    /** Orders that ended without a sale: no due, stock comes back. */
+    public function isClosedWithoutSale(): bool
+    {
+        return $this === self::Cancelled || $this === self::Returned;
+    }
+
+    /** Admin can still change items, prices and charges. */
+    public function isEditable(): bool
+    {
+        return in_array($this, [self::Pending, self::Confirmed, self::Processing, self::Shipped], true);
     }
 
     public function canTransitionTo(self $to): bool

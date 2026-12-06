@@ -37,6 +37,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('points', [RewardController::class, 'points']);
+        Route::get('wallet', [RewardController::class, 'wallet']);
         Route::get('rewards', [RewardController::class, 'index']);
         Route::get('reward-claims', [RewardController::class, 'claims']);
     });

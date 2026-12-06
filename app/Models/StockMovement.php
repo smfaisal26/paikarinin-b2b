@@ -12,7 +12,7 @@ class StockMovement extends Model
 
     public const TYPES = [
         'order' => 'অর্ডার', 'cancel' => 'অর্ডার বাতিল', 'purchase' => 'মাল ক্রয়/আমদানি',
-        'adjustment' => 'সমন্বয়', 'return' => 'ফেরত', 'damage' => 'নষ্ট/হারানো',
+        'adjustment' => 'সমন্বয়', 'return' => 'ফেরত', 'damage' => 'নষ্ট/হারানো', 'order_edit' => 'অর্ডার এডিট',
     ];
 
     public function product(): BelongsTo
