@@ -7,11 +7,15 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\RewardController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
+Route::get('/privacy', [PageController::class, 'privacy'])->name('privacy');
+Route::get('/account/delete', [PageController::class, 'deleteAccount'])->name('account.delete');
+Route::delete('/account/delete', [PageController::class, 'destroyAccount'])->middleware(['auth', 'throttle:6,1'])->name('account.destroy');
 Route::get('/products', [StorefrontController::class, 'products'])->name('products.index');
 Route::get('/products/{product}', [StorefrontController::class, 'show'])->name('products.show');
 Route::get('/products/{product}/quote', [StorefrontController::class, 'quote'])->name('products.quote')->middleware('throttle:60,1');

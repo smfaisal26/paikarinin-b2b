@@ -113,7 +113,10 @@
                 @if($settings['site_email'])<p>✉️ {{ $settings['site_email'] }}</p>@endif
                 @if($settings['site_address'])<p>📍 {{ $settings['site_address'] }}</p>@endif
             </div>
-            <p class="sm:text-right">© {{ date('Y') }} {{ $settings['site_name'] }}</p>
+            <div class="sm:text-right">
+                <p>© {{ date('Y') }} {{ $settings['site_name'] }}</p>
+                <p class="mt-1"><a href="{{ route('privacy') }}" class="hover:text-brand-700">প্রাইভেসি পলিসি</a> · <a href="{{ route('account.delete') }}" class="hover:text-brand-700">অ্যাকাউন্ট মুছুন</a></p>
+            </div>
         </div>
     </footer>
 </body>

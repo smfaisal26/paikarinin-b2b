@@ -34,6 +34,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'account_deleted_at' => 'datetime',
             'approved_at' => 'datetime',
             'last_login_at' => 'datetime',
             'points_balance' => 'integer',

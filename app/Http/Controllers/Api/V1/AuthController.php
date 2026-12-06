@@ -6,6 +6,7 @@ use App\Actions\RegisterCustomer;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\AccountDeletionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -62,6 +63,22 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'লগআউট হয়েছে']);
+    }
+
+    /** Permanently close the account and erase personal details (orders are kept). */
+    public function deleteAccount(Request $request, AccountDeletionService $service): JsonResponse
+    {
+        $request->validate(['password' => ['required', 'string']]);
+        $user = $request->user();
+        if (! Hash::check($request->input('password'), $user->password)) {
+            throw ValidationException::withMessages(['password' => 'পাসওয়ার্ড সঠিক নয়।']);
+        }
+        if (! $user->isCustomer()) {
+            throw ValidationException::withMessages(['password' => 'স্টাফ বা এডমিন অ্যাকাউন্ট এখান থেকে মোছা যায় না।']);
+        }
+        $service->delete($user);
+
+        return response()->json(['message' => 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।']);
     }
 
     public function resendVerification(Request $request): JsonResponse

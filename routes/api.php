@@ -24,6 +24,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->prefix('auth')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('delete-account', [AuthController::class, 'deleteAccount'])->middleware('throttle:6,1');
         Route::post('email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1');
     });
 
