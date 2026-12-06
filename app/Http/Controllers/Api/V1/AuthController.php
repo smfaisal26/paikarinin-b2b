@@ -16,6 +16,7 @@ class AuthController extends Controller
 {
     public function register(Request $request, RegisterCustomer $action): JsonResponse
     {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate(RegisterCustomer::rules() + ['device_name' => ['nullable', 'string', 'max:100']]);
         $user = $action->handle(collect($data)->except('device_name')->all());
 

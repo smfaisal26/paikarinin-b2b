@@ -123,7 +123,7 @@ class OrderResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        $money = fn ($v) => '৳'.number_format((float) $v, 2);
+        $money = fn ($state) => '৳'.number_format((float) $state, 2);
 
         return $schema->columns(3)->components([
             Section::make('অর্ডার')->columnSpan(2)->columns(3)->schema([
@@ -148,10 +148,10 @@ class OrderResource extends Resource
                     TableColumn::make('দর'),
                     TableColumn::make('মোট'),
                 ])->schema([
-                    TextEntry::make('product_name'),
-                    TextEntry::make('quantity')->suffix(fn ($record) => ' '.$record->unit),
-                    TextEntry::make('unit_price')->formatStateUsing($money),
-                    TextEntry::make('line_total')->formatStateUsing($money),
+                    TextEntry::make('product_name')->label('পণ্য'),
+                    TextEntry::make('quantity')->label('পরিমাণ')->suffix(fn ($record) => ' '.$record->unit),
+                    TextEntry::make('unit_price')->label('দর')->formatStateUsing($money),
+                    TextEntry::make('line_total')->label('মোট')->formatStateUsing($money),
                 ]),
                 Grid::make(3)->schema([
                     TextEntry::make('subtotal')->label('সাবটোটাল')->formatStateUsing($money),
@@ -263,8 +263,13 @@ class OrderResource extends Resource
                     ->options(collect($record->status->next())->mapWithKeys(fn (OrderStatus $s) => [$s->value => $s->label()])),
                 Textarea::make('note')->label('নোট (ঐচ্ছিক)')->rows(2),
             ])
-            ->action(function (Order $record, array $data) {
-                app(OrderService::class)->changeStatus($record, OrderStatus::from($data['status']), $data['note'] ?? null);
+            ->action(function (Order $record, array $data, Action $action) {
+                try {
+                    app(OrderService::class)->changeStatus($record, OrderStatus::from($data['status']), $data['note'] ?? null);
+                } catch (ValidationException $e) {
+                    Notification::make()->title('স্ট্যাটাস বদলানো যায়নি')->body(collect($e->errors())->flatten()->implode("\n"))->danger()->send();
+                    $action->halt();
+                }
             })
             ->successNotificationTitle('স্ট্যাটাস আপডেট হয়েছে');
     }
@@ -314,8 +319,13 @@ class OrderResource extends Resource
                 TextInput::make('reference')->label('ট্রানজেকশন আইডি / রেফারেন্স'),
                 Textarea::make('note')->label('নোট')->rows(2),
             ])
-            ->action(function (Order $record, array $data) {
-                app(OrderService::class)->recordPayment($record, (float) $data['amount'], $data['method'], $data['reference'] ?? null, $data['note'] ?? null);
+            ->action(function (Order $record, array $data, Action $action) {
+                try {
+                    app(OrderService::class)->recordPayment($record, (float) $data['amount'], $data['method'], $data['reference'] ?? null, $data['note'] ?? null);
+                } catch (ValidationException $e) {
+                    Notification::make()->title('পেমেন্ট যোগ হয়নি')->body(collect($e->errors())->flatten()->implode("\n"))->danger()->send();
+                    $action->halt();
+                }
             })
             ->successNotificationTitle('পেমেন্ট যোগ হয়েছে');
     }

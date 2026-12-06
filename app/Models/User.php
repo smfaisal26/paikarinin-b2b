@@ -38,6 +38,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'role' => Role::class,
             'is_active' => 'boolean',
             'credit_limit' => 'decimal:2',
+            'customer_group_id' => 'integer',
         ];
     }
 

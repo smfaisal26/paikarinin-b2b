@@ -50,6 +50,9 @@ class CartController extends Controller
     public function add(Request $request, Product $product): RedirectResponse
     {
         abort_unless($product->is_active, 404);
+        if ($request->user()->isBackoffice()) {
+            return back()->withErrors(['qty' => 'অ্যাডমিন/স্টাফ অ্যাকাউন্ট দিয়ে কার্ট ব্যবহার হয় না। প্যানেলের "কাস্টমারের পক্ষে অর্ডার" ব্যবহার করুন।']);
+        }
         abort_unless($request->user()->canViewPrices(), 403, 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি।');
         $qty = (int) $request->validate(['qty' => ['required', 'integer', 'min:1', 'max:1000000']])['qty'];
         $cart = $this->cart($request);

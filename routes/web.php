@@ -41,9 +41,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/cart/{product}', [CartController::class, 'remove'])->name('cart.remove');
         Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
         Route::post('/checkout', [CartController::class, 'placeOrder'])->middleware('throttle:10,1')->name('checkout.place');
-        Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
-        Route::get('/my-orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     });
+
+    Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/my-orders/{order}', [OrderController::class, 'show'])->name('orders.show');
 
     Route::get('/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');

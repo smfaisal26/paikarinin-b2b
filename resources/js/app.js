@@ -8,7 +8,7 @@ const box = document.querySelector('[data-quote-url]');
 if (box) {
     const input = box.querySelector('input[name=qty]');
     const step = Number(input.step) || 1;
-    const fmt = (n) => box.dataset.currency + Number(n).toLocaleString('bn-BD', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const fmt = (n) => box.dataset.currency + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     let timer;
 
     const refresh = async () => {

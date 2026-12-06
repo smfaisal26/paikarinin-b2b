@@ -49,6 +49,11 @@ class Settings
 
     public static function all(): array
     {
+        // Memoised per request/container: product lists call this once per product.
+        if (app()->bound('settings.resolved')) {
+            return app('settings.resolved');
+        }
+
         $stored = Cache::rememberForever(self::CACHE_KEY, function () {
             if (! Schema::hasTable('settings')) {
                 return [];
@@ -67,7 +72,16 @@ class Settings
             }
         }
 
-        return array_merge(self::DEFAULTS, $stored);
+        $all = array_merge(self::DEFAULTS, $stored);
+        app()->instance('settings.resolved', $all);
+
+        return $all;
+    }
+
+    public static function flush(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+        app()->forgetInstance('settings.resolved');
     }
 
     public static function get(string $key, mixed $default = null): mixed
@@ -81,7 +95,7 @@ class Settings
         $isSecret = in_array($key, self::SECRETS, true);
         $stored = $isSecret && filled($value) ? Crypt::encryptString((string) $value) : $value;
         Setting::updateOrCreate(['key' => $key], ['value' => $stored, 'group' => $group]);
-        Cache::forget(self::CACHE_KEY);
+        self::flush();
         if ($old !== $value && auth()->check()) {
             Activity::log('setting.updated', "সেটিং পরিবর্তন: {$key}", null, $isSecret ? [] : ['old' => $old, 'new' => $value]);
         }

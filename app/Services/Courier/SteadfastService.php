@@ -174,7 +174,9 @@ class SteadfastService
             if (in_array($status, ['delivered', 'partial_delivered'], true) && $order->status === OrderStatus::Shipped) {
                 $this->orders->changeStatus($order, OrderStatus::Delivered, 'Steadfast: '.self::STATUSES[$status]);
 
-                $amount = min((float) $order->due_amount, $codCollected ?? (float) $order->courier_cod_amount);
+                // Partial delivery without a reported amount (manual refresh): staff record the real collection.
+                $collected = $codCollected ?? ($status === 'delivered' ? (float) $order->courier_cod_amount : 0.0);
+                $amount = min((float) $order->due_amount, $collected);
                 if (Settings::get('steadfast_auto_cod_payment', true) && $amount > 0) {
                     $this->orders->recordPayment($order->fresh(), $amount, 'courier_cod', $order->courier_consignment_id, 'Steadfast COD (স্বয়ংক্রিয়)');
                 }

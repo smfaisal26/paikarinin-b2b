@@ -26,6 +26,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class CustomerResource extends Resource
@@ -47,6 +48,12 @@ class CustomerResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /** Customers with orders are kept for the ledger; deactivate them instead. */
+    public static function canDelete(Model $record): bool
+    {
+        return (bool) auth()->user()?->isAdmin() && ! $record->orders()->exists();
+    }
 
     public static function getEloquentQuery(): Builder
     {
