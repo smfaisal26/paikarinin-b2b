@@ -26,7 +26,9 @@
                     @if(auth()->user()->isBackoffice())
                         <a href="/admin" class="px-3 py-2 font-medium hover:text-brand-700">অ্যাডমিন প্যানেল</a>
                     @endif
-                    <a href="{{ route('account.edit') }}" class="px-3 py-2 font-medium hover:text-brand-700">আমার অ্যাকাউন্ট</a>
+<a href="{{ route('cart.index') }}" class="relative px-3 py-2 font-medium hover:text-brand-700">🛒 কার্ট @if($n = count(session('cart', [])))<span class="ml-1 rounded-full bg-accent-500 px-1.5 text-xs text-white">{{ $n }}</span>@endif</a>
+                    <a href="{{ route('orders.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">আমার অর্ডার</a>
+                    <a href="{{ route('account.edit') }}" class="px-3 py-2 font-medium hover:text-brand-700">অ্যাকাউন্ট</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn-outline py-2">লগআউট</button></form>
                 @else
                     <a href="{{ route('login') }}" class="btn-outline py-2">লগইন</a>
@@ -49,6 +51,8 @@
                     @if(auth()->user()->isBackoffice())
                         <a href="/admin" class="rounded-lg px-3 py-2 hover:bg-gray-100">অ্যাডমিন প্যানেল</a>
                     @endif
+                    <a href="{{ route('cart.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🛒 কার্ট ({{ count(session('cart', [])) }})</a>
+                    <a href="{{ route('orders.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অর্ডার</a>
                     <a href="{{ route('account.edit') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অ্যাকাউন্ট</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="w-full rounded-lg px-3 py-2 text-left hover:bg-gray-100">লগআউট</button></form>
                 @else
@@ -66,6 +70,12 @@
             </div>
         @endif
     @endauth
+
+    @if($errors->any() && ! request()->routeIs('login', 'register', 'password.*', 'account.*'))
+        <div class="mx-auto mt-4 w-full max-w-7xl px-4">
+            <div class="rounded-lg bg-red-50 px-4 py-3 text-red-700">@foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>
+        </div>
+    @endif
 
     @if(session('status'))
         <div class="mx-auto mt-4 w-full max-w-7xl px-4">

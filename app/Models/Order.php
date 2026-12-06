@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Order extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'order_number', 'customer_id', 'created_by', 'source', 'status', 'payment_method', 'payment_status',
+        'subtotal', 'discount', 'shipping_charge', 'total', 'paid_amount', 'due_amount',
+        'shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city', 'shipping_area',
+        'customer_note', 'admin_note', 'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => OrderStatus::class,
+            'payment_status' => PaymentStatus::class,
+            'payment_method' => PaymentMethod::class,
+            'subtotal' => 'decimal:2',
+            'discount' => 'decimal:2',
+            'shipping_charge' => 'decimal:2',
+            'total' => 'decimal:2',
+            'paid_amount' => 'decimal:2',
+            'due_amount' => 'decimal:2',
+            'confirmed_at' => 'datetime',
+            'shipped_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'order_number';
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->latest('paid_at');
+    }
+
+    public function scopeOpen(Builder $q): Builder
+    {
+        return $q->where('status', '!=', OrderStatus::Cancelled);
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === OrderStatus::Cancelled;
+    }
+
+    /** Recalculate paid/due/payment status from the payments table. */
+    public function refreshPaymentTotals(): void
+    {
+        $paid = (float) $this->payments()->where('status', 'completed')->sum('amount');
+        $total = (float) $this->total;
+        $this->paid_amount = $paid;
+        $this->due_amount = $this->isCancelled() ? 0 : max(0, round($total - $paid, 2));
+        $this->payment_status = match (true) {
+            $paid <= 0 => PaymentStatus::Unpaid,
+            $paid + 0.001 < $total => PaymentStatus::Partial,
+            default => PaymentStatus::Paid,
+        };
+        $this->save();
+    }
+}

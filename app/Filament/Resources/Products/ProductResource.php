@@ -4,7 +4,11 @@ namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\StaffCannotDelete;
 use App\Models\Product;
+use App\Models\StockMovement;
+use App\Services\InventoryService;
+use App\Support\Settings;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -21,6 +25,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -74,7 +79,10 @@ class ProductResource extends Resource
 
             Section::make('স্টক')->columnSpan(1)->schema([
                 Toggle::make('track_stock')->label('স্টক হিসাব রাখবে')->default(true)->live(),
-                TextInput::make('stock_qty')->label('বর্তমান স্টক')->numeric()->integer()->default(0)
+                TextInput::make('stock_qty')->label(fn (string $operation) => $operation === 'create' ? 'প্রারম্ভিক স্টক' : 'বর্তমান স্টক')
+                    ->numeric()->integer()->minValue(0)->default(0)
+                    ->disabled(fn (string $operation) => $operation !== 'create')->dehydrated(fn (string $operation) => $operation === 'create')
+                    ->helperText(fn (string $operation) => $operation === 'create' ? null : 'স্টক বদলাতে পণ্য তালিকায় "স্টক সমন্বয়" ব্যবহার করুন')
                     ->visible(fn ($get) => $get('track_stock')),
             ]),
 
@@ -123,10 +131,23 @@ class ProductResource extends Resource
                 IconColumn::make('is_active')->label('সক্রিয়')->boolean(),
             ])
             ->filters([
+                Filter::make('low_stock')->label('কম স্টক')->query(fn ($q) => $q->where('track_stock', true)->where('stock_qty', '<=', (int) Settings::get('low_stock_threshold', 10))),
                 SelectFilter::make('category_id')->label('ক্যাটাগরি')->relationship('category', 'name'),
                 TernaryFilter::make('is_active')->label('সক্রিয়'),
             ])
-            ->recordActions([EditAction::make()])
+            ->recordActions([
+                EditAction::make(),
+                Action::make('adjustStock')->label('স্টক সমন্বয়')->icon(Heroicon::OutlinedArrowsUpDown)->color('gray')
+                    ->visible(fn (Product $r) => $r->track_stock)
+                    ->schema([
+                        Select::make('type')->label('ধরন')->required()->default('purchase')
+                            ->options(collect(StockMovement::TYPES)->except(['order', 'cancel'])->all()),
+                        TextInput::make('quantity')->label('পরিমাণ (কমাতে মাইনাস দিন, যেমন -5)')->numeric()->integer()->required()->notIn([0]),
+                        TextInput::make('note')->label('নোট'),
+                    ])
+                    ->action(fn (Product $r, array $data) => app(InventoryService::class)->move($r, (int) $data['quantity'], $data['type'], null, $data['note'] ?? null))
+                    ->successNotificationTitle('স্টক আপডেট হয়েছে'),
+            ])
             ->toolbarActions([
                 BulkActionGroup::make([DeleteBulkAction::make()])->visible(fn () => auth()->user()?->isAdmin()),
             ]);

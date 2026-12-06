@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Models\Concerns\LogsBackofficeChanges;
 use App\Support\Settings;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -10,6 +11,7 @@ use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -17,11 +19,11 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, LogsBackofficeChanges, Notifiable;
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'business_name', 'address', 'city',
-        'role', 'customer_group_id', 'is_active', 'approved_at', 'last_login_at',
+        'role', 'customer_group_id', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -35,12 +37,29 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
+            'credit_limit' => 'decimal:2',
         ];
     }
 
     public function customerGroup(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'customer_id');
+    }
+
+    /** Total unpaid amount across all non-cancelled orders. */
+    public function outstandingDue(): float
+    {
+        return round((float) $this->orders()->open()->sum('due_amount'), 2);
+    }
+
+    public function availableCredit(): float
+    {
+        return max(0, round((float) $this->credit_limit - $this->outstandingDue(), 2));
     }
 
     public function isAdmin(): bool

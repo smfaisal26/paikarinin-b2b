@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
             User::create([
                 'name' => 'Demo Customer', 'email' => 'customer@paikarinin.test', 'password' => 'password',
                 'role' => Role::Customer, 'email_verified_at' => now(), 'customer_group_id' => $silver->id,
-                'business_name' => 'রহিম স্টোর', 'phone' => '01700000000',
+                'business_name' => 'রহিম স্টোর', 'phone' => '01700000000', 'credit_limit' => 50000,
             ]);
 
             $cats = collect(['কসমেটিকস', 'গৃহস্থালি', 'ইলেকট্রনিক্স', 'কাপড়'])->map(fn ($n, $i) => Category::create([
