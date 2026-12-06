@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Services\PricingService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
+
+/** Price fields are only present when the requesting user is allowed to see them. */
+class ProductResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $detail = $request->route('product') !== null;
+
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'sku' => $this->sku,
+            'unit' => $this->unit,
+            'short_description' => $this->short_description,
+            'description' => $this->when($detail, $this->description),
+            'image' => $this->imageUrl(),
+            'gallery' => $this->when($detail, fn () => collect($this->gallery ?? [])->map(fn ($p) => Storage::disk('public')->url($p))),
+            'in_stock' => $this->inStock(),
+            'category' => new CategoryResource($this->whenLoaded('category')),
+            'pricing' => app(PricingService::class)->quote($this->resource, $request->user('sanctum')),
+        ];
+    }
+}

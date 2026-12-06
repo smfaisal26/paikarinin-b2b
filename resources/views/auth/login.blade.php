@@ -1,0 +1,13 @@
+<x-auth-card title="লগইন">
+    <form method="POST" action="{{ route('login') }}">
+        @csrf
+        <x-field name="email" label="ইমেইল" type="email" required autofocus autocomplete="email" />
+        <x-field name="password" label="পাসওয়ার্ড" type="password" required autocomplete="current-password" />
+        <div class="mb-4 flex items-center justify-between text-sm">
+            <label class="flex items-center gap-2"><input type="checkbox" name="remember" class="rounded"> মনে রাখুন</label>
+            <a href="{{ route('password.request') }}" class="text-brand-700 hover:underline">পাসওয়ার্ড ভুলে গেছেন?</a>
+        </div>
+        <button class="btn-primary w-full">লগইন</button>
+    </form>
+    <p class="mt-5 text-center text-sm">অ্যাকাউন্ট নেই? <a href="{{ route('register') }}" class="font-semibold text-brand-700">রেজিস্টার করুন</a></p>
+</x-auth-card>

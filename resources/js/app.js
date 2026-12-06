@@ -1,1 +1,40 @@
-//
+// Mobile menu toggle
+document.querySelectorAll('[data-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => document.getElementById(btn.dataset.toggle)?.classList.toggle('hidden'));
+});
+
+// Live wholesale price quote on the product page
+const box = document.querySelector('[data-quote-url]');
+if (box) {
+    const input = box.querySelector('input[name=qty]');
+    const step = Number(input.step) || 1;
+    const fmt = (n) => box.dataset.currency + Number(n).toLocaleString('bn-BD', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    let timer;
+
+    const refresh = async () => {
+        const qty = Number(input.value) || 0;
+        if (qty < 1) return;
+        const res = await fetch(`${box.dataset.quoteUrl}?qty=${qty}`, { headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const q = await res.json();
+        if (!q.price_visible) return;
+        box.querySelector('[data-unit]').textContent = fmt(q.unit_price);
+        box.querySelector('[data-total]').textContent = fmt(q.total);
+        const err = box.querySelector('[data-errors]');
+        err.textContent = q.quantity_errors.join(' • ');
+        err.classList.toggle('hidden', q.quantity_errors.length === 0);
+        box.querySelectorAll('[data-tier]').forEach((row) => {
+            const active = Number(row.dataset.tier) <= qty && (!row.nextElementSibling || Number(row.nextElementSibling.dataset.tier) > qty);
+            row.classList.toggle('bg-brand-50', active);
+            row.classList.toggle('font-semibold', active);
+        });
+    };
+
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 250); });
+    box.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+        const min = Number(input.min) || 1;
+        input.value = Math.max(min, (Number(input.value) || min) + Number(b.dataset.step) * step);
+        refresh();
+    }));
+    refresh();
+}

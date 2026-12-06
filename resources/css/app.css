@@ -2,8 +2,28 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+    --color-brand-50: #ecfdf5;
+    --color-brand-100: #d1fae5;
+    --color-brand-500: #10b981;
+    --color-brand-600: #059669;
+    --color-brand-700: #047857;
+    --color-brand-800: #065f46;
+    --color-accent-500: #f97316;
+    --color-accent-600: #ea580c;
+}
+
+@layer components {
+    .input { @apply w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none; }
+    .label { @apply mb-1 block text-sm font-medium text-gray-700; }
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold transition; }
+    .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold transition bg-brand-600 text-white hover:bg-brand-700; }
+    .btn-accent { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold transition bg-accent-500 text-white hover:bg-accent-600; }
+    .btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold transition border border-gray-300 bg-white text-gray-800 hover:bg-gray-50; }
+    .card { @apply rounded-xl border border-gray-200 bg-white shadow-sm; }
+    .error { @apply mt-1 text-sm text-red-600; }
 }

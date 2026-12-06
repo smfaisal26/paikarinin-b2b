@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ isset($title) ? $title.' | ' : '' }}{{ $settings['site_name'] }}</title>
+    <meta name="description" content="{{ $description ?? 'বাংলাদেশের নির্ভরযোগ্য পাইকারি মার্কেটপ্লেস' }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="flex min-h-screen flex-col bg-gray-50 text-gray-900 antialiased">
+    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
+        <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+            <a href="{{ route('home') }}" class="shrink-0 text-xl font-bold text-brand-700">{{ $settings['site_name'] }}</a>
+
+            <form action="{{ route('products.index') }}" class="hidden flex-1 md:block">
+                <input name="q" value="{{ request('q') }}" placeholder="পণ্য বা SKU খুঁজুন..." class="input py-2">
+            </form>
+
+            <nav class="ml-auto hidden items-center gap-2 md:flex">
+                <a href="{{ route('products.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">সব পণ্য</a>
+                @auth
+                    @if(auth()->user()->isBackoffice())
+                        <a href="/admin" class="px-3 py-2 font-medium hover:text-brand-700">অ্যাডমিন প্যানেল</a>
+                    @endif
+                    <a href="{{ route('account.edit') }}" class="px-3 py-2 font-medium hover:text-brand-700">আমার অ্যাকাউন্ট</a>
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn-outline py-2">লগআউট</button></form>
+                @else
+                    <a href="{{ route('login') }}" class="btn-outline py-2">লগইন</a>
+                    <a href="{{ route('register') }}" class="btn-primary py-2">রেজিস্টার</a>
+                @endauth
+            </nav>
+
+            <button data-toggle="mobile-menu" class="ml-auto rounded-lg p-2 md:hidden" aria-label="মেনু">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden border-t border-gray-100 px-4 pb-4 md:hidden">
+            <form action="{{ route('products.index') }}" class="py-3">
+                <input name="q" value="{{ request('q') }}" placeholder="পণ্য খুঁজুন..." class="input">
+            </form>
+            <div class="flex flex-col gap-1">
+                <a href="{{ route('products.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">সব পণ্য</a>
+                @auth
+                    @if(auth()->user()->isBackoffice())
+                        <a href="/admin" class="rounded-lg px-3 py-2 hover:bg-gray-100">অ্যাডমিন প্যানেল</a>
+                    @endif
+                    <a href="{{ route('account.edit') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অ্যাকাউন্ট</a>
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="w-full rounded-lg px-3 py-2 text-left hover:bg-gray-100">লগআউট</button></form>
+                @else
+                    <a href="{{ route('login') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">লগইন</a>
+                    <a href="{{ route('register') }}" class="btn-primary mt-2">রেজিস্টার করুন</a>
+                @endauth
+            </div>
+        </div>
+    </header>
+
+    @auth
+        @if(auth()->user()->isCustomer() && ! auth()->user()->hasVerifiedEmail())
+            <div class="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">
+                পাইকারি দাম দেখতে ইমেইল ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a>
+            </div>
+        @endif
+    @endauth
+
+    @if(session('status'))
+        <div class="mx-auto mt-4 w-full max-w-7xl px-4">
+            <div class="rounded-lg bg-brand-50 px-4 py-3 text-brand-800">{{ session('status') }}</div>
+        </div>
+    @endif
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+        {{ $slot }}
+    </main>
+
+    <footer class="border-t border-gray-200 bg-white">
+        <div class="mx-auto grid max-w-7xl gap-4 px-4 py-8 text-sm text-gray-600 sm:grid-cols-3">
+            <div>
+                <p class="text-lg font-bold text-brand-700">{{ $settings['site_name'] }}</p>
+                <p class="mt-1">বাংলাদেশের নির্ভরযোগ্য পাইকারি মার্কেটপ্লেস</p>
+            </div>
+            <div>
+                @if($settings['site_phone'])<p>📞 {{ $settings['site_phone'] }}</p>@endif
+                @if($settings['site_email'])<p>✉️ {{ $settings['site_email'] }}</p>@endif
+                @if($settings['site_address'])<p>📍 {{ $settings['site_address'] }}</p>@endif
+            </div>
+            <p class="sm:text-right">© {{ date('Y') }} {{ $settings['site_name'] }}</p>
+        </div>
+    </footer>
+</body>
+</html>

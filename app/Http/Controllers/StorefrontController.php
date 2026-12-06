@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Services\PricingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class StorefrontController extends Controller
+{
+    public function home(): View
+    {
+        return view('store.home', [
+            'categories' => Category::active()->whereNull('parent_id')->orderBy('sort_order')->get(),
+            'featured' => Product::active()->where('is_featured', true)->with(['groupPrices', 'priceTiers'])->latest('id')->take(8)->get(),
+            'latest' => Product::active()->with(['groupPrices', 'priceTiers'])->latest('id')->take(8)->get(),
+        ]);
+    }
+
+    public function products(Request $request): View
+    {
+        $category = $request->filled('category')
+            ? Category::active()->where('slug', $request->category)->firstOrFail()
+            : null;
+
+        $products = Product::active()
+            ->with(['groupPrices', 'priceTiers'])
+            ->search($request->string('q')->toString())
+            ->when($category, fn ($q) => $q->where('category_id', $category->id))
+            ->latest('id')
+            ->paginate(24)
+            ->withQueryString();
+
+        return view('store.products', [
+            'products' => $products,
+            'category' => $category,
+            'categories' => Category::active()->orderBy('sort_order')->get(),
+        ]);
+    }
+
+    public function show(Product $product, PricingService $pricing): View
+    {
+        abort_unless($product->is_active, 404);
+        $product->load(['category', 'groupPrices', 'priceTiers']);
+
+        return view('store.product', [
+            'product' => $product,
+            'quote' => $pricing->quote($product, auth()->user()),
+        ]);
+    }
+
+    public function quote(Request $request, Product $product, PricingService $pricing): JsonResponse
+    {
+        abort_unless($product->is_active, 404);
+        $qty = (int) $request->validate(['qty' => ['required', 'integer', 'min:1', 'max:1000000']])['qty'];
+
+        return response()->json($pricing->quote($product, $request->user(), $qty));
+    }
+}
