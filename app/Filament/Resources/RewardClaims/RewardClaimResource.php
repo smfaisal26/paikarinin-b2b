@@ -36,6 +36,10 @@ class RewardClaimResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
+        // Safe before the database update has run (table may not exist yet).
+        if (! \Illuminate\Support\Facades\Schema::hasTable('reward_claims')) {
+            return null;
+        }
         $n = RewardClaim::where('status', ClaimStatus::Pending)->count();
 
         return $n ? (string) $n : null;
