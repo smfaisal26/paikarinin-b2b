@@ -11,39 +11,66 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Referral wallet: when a referred customer's order is delivered, the customer who
- * referred them earns "referral_reward" taka for every full "referral_per_amount" taka
- * of product value (default ৳0.50 per ৳200, shipping excluded).
+ * Referral wallet, 3 layers. When a customer's order is delivered:
+ * A (who referred the customer) gets referral_level_1 %, A's referrer (B) gets
+ * referral_level_2 %, B's referrer (C) gets referral_level_3 % of the product value
+ * (subtotal - discount, shipping excluded). Customers only see their own direct layer.
  */
 class WalletService
 {
-    public function referralFor(float $amount): float
+    public const LEVELS = 3;
+
+    /** @return array<int, float> level => percent */
+    public function percents(): array
     {
         if (! Settings::get('referral_enabled', true)) {
-            return 0.0;
+            return [];
         }
-        $per = max(1, (float) Settings::get('referral_per_amount', 200));
-        $reward = max(0, (float) Settings::get('referral_reward', 1));
 
-        return round(floor(max(0, $amount) / $per) * $reward, 2);
+        return collect(range(1, self::LEVELS))
+            ->mapWithKeys(fn ($l) => [$l => max(0, (float) Settings::get("referral_level_{$l}", $l === 1 ? 0.5 : 0.25))])
+            ->filter(fn ($p) => $p > 0)->all();
     }
 
-    /** Called when an order is delivered. Safe to call twice. */
-    public function creditReferral(Order $order): ?WalletTransaction
+    public function referralFor(float $amount, int $level = 1): float
+    {
+        $pct = $this->percents()[$level] ?? 0;
+
+        return round(max(0, $amount) * $pct / 100, 2);
+    }
+
+    /**
+     * Called when an order is delivered. Safe to call twice.
+     *
+     * @return array<int, WalletTransaction>
+     */
+    public function creditReferral(Order $order): array
     {
         $customer = $order->customer;
-        $referrer = $customer?->referrer;
-        if (! $referrer || ! $referrer->is_active || $referrer->id === $customer->id) {
-            return null;
+        if (! $customer || WalletTransaction::where('order_id', $order->id)->where('type', 'referral')->exists()) {
+            return [];
         }
-        $amount = $this->referralFor((float) $order->subtotal - (float) $order->discount);
-        if ($amount <= 0 || WalletTransaction::where('order_id', $order->id)->where('type', 'referral')->exists()) {
-            return null;
+        $base = (float) $order->subtotal - (float) $order->discount;
+        $seen = [$customer->id];
+        $upline = $customer->referrer;
+        $out = [];
+
+        foreach (range(1, self::LEVELS) as $level) {
+            if (! $upline || in_array($upline->id, $seen, true)) {
+                break; // end of chain, or a loop
+            }
+            $seen[] = $upline->id;
+            $amount = $this->referralFor($base, $level);
+            if ($amount > 0 && $upline->is_active) {
+                $note = $level === 1 ? "{$customer->name}-এর অর্ডার {$order->order_number}" : 'রেফারেল বোনাস';
+                $out[] = $this->record($upline, $amount, 'referral', $note, [
+                    'order_id' => $order->id, 'source_user_id' => $customer->id, 'level' => $level,
+                ]);
+            }
+            $upline = $upline->referrer;
         }
 
-        return $this->record($referrer, $amount, 'referral', "{$customer->name}-এর অর্ডার {$order->order_number}", [
-            'order_id' => $order->id, 'source_user_id' => $customer->id,
-        ]);
+        return $out;
     }
 
     /** Admin adds (+) or removes/pays out (-) money. */

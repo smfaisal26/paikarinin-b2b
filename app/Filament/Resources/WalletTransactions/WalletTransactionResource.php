@@ -44,6 +44,8 @@ class WalletTransactionResource extends Resource
                     ->color(fn (string $state) => $state === 'referral' ? 'success' : 'gray'),
                 TextColumn::make('amount')->label('টাকা')->formatStateUsing(fn ($state) => ((float) $state > 0 ? '+' : '').'৳'.number_format((float) $state, 2))
                     ->color(fn ($state) => (float) $state >= 0 ? 'success' : 'danger'),
+                TextColumn::make('level')->label('ধাপ')->placeholder('—')->badge()
+                    ->formatStateUsing(fn ($state) => ['1' => 'A', '2' => 'B', '3' => 'C'][(string) $state] ?? $state),
                 TextColumn::make('sourceUser.name')->label('যার অর্ডার থেকে')->placeholder('—')->toggleable(),
                 TextColumn::make('order.order_number')->label('অর্ডার')->placeholder('—')->toggleable(),
                 TextColumn::make('note')->label('বিবরণ')->wrap(),

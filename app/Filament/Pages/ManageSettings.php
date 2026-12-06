@@ -80,11 +80,13 @@ class ManageSettings extends Page
                 TextInput::make('invoice_shipping_note')->label('ডেলিভারি চার্জ নিয়ে নোট (ইনভয়েস, চেকআউট ও অর্ডার পেজে)')->columnSpanFull(),
             ]),
             Section::make('রেফারেল ওয়ালেট')->columns(3)
-                ->description('কেউ রেফারেন্স নাম্বার দিয়ে রেজিস্ট্রেশন করলে, তার প্রতিটি ডেলিভারি সম্পন্ন অর্ডারের পণ্যের দামের উপর রেফারকারীর ওয়ালেটে টাকা জমা হয়।')
+                ->description('কেউ রেফারেন্স নাম্বার দিয়ে রেজিস্ট্রেশন করলে, তার প্রতিটি ডেলিভারি সম্পন্ন অর্ডারের পণ্যের দামের (ডেলিভারি চার্জ বাদে) উপর ৩ ধাপে কমিশন ওয়ালেটে জমা হয়।')
                 ->schema([
                     Toggle::make('referral_enabled')->label('রেফারেল চালু')->columnSpanFull(),
-                    TextInput::make('referral_per_amount')->label('প্রতি কত টাকার অর্ডারে')->prefix('৳')->numeric()->minValue(1)->required(),
-                    TextInput::make('referral_reward')->label('কত টাকা জমা হবে')->prefix('৳')->numeric()->minValue(0)->required(),
+                    TextInput::make('referral_level_1')->label('ধাপ A: সরাসরি রেফারকারী')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('referral_level_2')->label('ধাপ B: A-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('referral_level_3')->label('ধাপ C: B-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
+                        ->helperText('B আর C ধাপ কাস্টমারের অ্যাকাউন্টে দেখানো হয় না।'),
                 ]),
             Section::make('পয়েন্ট ও গিফট')->columns(2)->schema([
                 Toggle::make('points_enabled')->label('পয়েন্ট সিস্টেম চালু')->columnSpanFull(),

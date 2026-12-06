@@ -64,18 +64,35 @@ class ReturnsReferralEditTest extends TestCase
         $this->register(['reference_phone' => '01812345678'])->assertSessionHasErrors('reference_phone');
     }
 
-    public function test_referrer_gets_50_paisa_per_200_taka_on_delivery_once(): void
+    public function test_three_layer_commission_on_delivery_once(): void
     {
-        Settings::set('shipping_inside_dhaka', 100);
-        $referrer = User::factory()->create();
-        $customer = User::factory()->create(['referred_by' => $referrer->id]);
+        Settings::set('shipping_inside_dhaka', 100); // shipping excluded
+        $c = User::factory()->create();
+        $b = User::factory()->create(['referred_by' => $c->id]);
+        $a = User::factory()->create(['referred_by' => $b->id]);
+        $customer = User::factory()->create(['referred_by' => $a->id]);
 
-        $order = $this->advance($this->order($customer, 100, 25), OrderStatus::Confirmed, OrderStatus::Shipped, OrderStatus::Delivered); // 2500 -> 12*1
-        $this->assertEquals(12.00, $referrer->fresh()->wallet_balance);
+        $order = $this->advance($this->order($customer, 100, 20), OrderStatus::Confirmed, OrderStatus::Shipped, OrderStatus::Delivered); // 2000
+        $this->assertEquals(10.00, $a->fresh()->wallet_balance); // 0.5%
+        $this->assertEquals(5.00, $b->fresh()->wallet_balance);  // 0.25%
+        $this->assertEquals(5.00, $c->fresh()->wallet_balance);  // 0.25%
+        $this->assertEquals(0, $customer->fresh()->wallet_balance);
 
         app(WalletService::class)->creditReferral($order);
-        $this->assertEquals(12.00, $referrer->fresh()->wallet_balance);
-        $this->assertDatabaseHas('wallet_transactions', ['user_id' => $referrer->id, 'order_id' => $order->id, 'type' => 'referral', 'source_user_id' => $customer->id]);
+        $this->assertEquals(10.00, $a->fresh()->wallet_balance);
+        $this->assertDatabaseHas('wallet_transactions', ['user_id' => $c->id, 'order_id' => $order->id, 'level' => 3, 'note' => 'রেফারেল বোনাস']);
+        $this->assertDatabaseCount('wallet_transactions', 3);
+    }
+
+    public function test_referral_loop_does_not_pay_twice_or_pay_buyer(): void
+    {
+        $a = User::factory()->create();
+        $customer = User::factory()->create(['referred_by' => $a->id]);
+        $a->update(['referred_by' => $customer->id]); // loop
+
+        $this->advance($this->order($customer, 100, 20), OrderStatus::Confirmed, OrderStatus::Shipped, OrderStatus::Delivered);
+        $this->assertEquals(10.00, $a->fresh()->wallet_balance);
+        $this->assertEquals(0, $customer->fresh()->wallet_balance);
     }
 
     public function test_no_referral_credit_for_returned_order(): void
@@ -152,6 +169,6 @@ class ReturnsReferralEditTest extends TestCase
         $customer = User::factory()->create();
         $order = $this->order($customer, 100, 2);
         $this->actingAs($customer)->get(route('orders.invoice', $order))->assertOk()->assertSee('ওজনের উপর');
-        $this->actingAs($customer)->getJson('/api/v1/wallet')->assertOk()->assertJsonPath('data.referral_reward', 1);
+        $this->actingAs($customer)->getJson('/api/v1/wallet')->assertOk()->assertJsonPath('data.referral_percent', 0.5);
     }
 }

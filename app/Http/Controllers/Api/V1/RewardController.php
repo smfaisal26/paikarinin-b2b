@@ -38,8 +38,7 @@ class RewardController extends Controller
         return response()->json(['data' => [
             'balance' => (float) $user->wallet_balance,
             'referral_enabled' => (bool) Settings::get('referral_enabled', true),
-            'referral_per_amount' => (float) Settings::get('referral_per_amount', 200),
-            'referral_reward' => (float) Settings::get('referral_reward', 1),
+            'referral_percent' => (float) Settings::get('referral_level_1', 0.5),
             'referral_code' => $user->phone,
             'referrals_count' => $user->referrals()->count(),
             'history' => WalletTransaction::where('user_id', $user->id)->latest()->limit(50)->get()

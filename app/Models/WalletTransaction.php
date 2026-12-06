@@ -9,7 +9,7 @@ class WalletTransaction extends Model
 {
     public const TYPES = ['referral' => 'রেফারেল কমিশন', 'adjusted' => 'অ্যাডমিন সমন্বয়/পরিশোধ'];
 
-    protected $fillable = ['user_id', 'amount', 'type', 'order_id', 'source_user_id', 'note', 'created_by'];
+    protected $fillable = ['user_id', 'amount', 'type', 'order_id', 'source_user_id', 'level', 'note', 'created_by'];
 
     protected function casts(): array
     {
