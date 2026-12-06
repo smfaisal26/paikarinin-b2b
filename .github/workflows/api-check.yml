@@ -1,0 +1,20 @@
+name: API check
+on:
+  push:
+    paths: [".github/workflows/api-check.yml"]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe live API
+        run: |
+          set +e
+          for u in https://paikarinin.com/api/v1/settings https://paikarinin.com/api/v1/categories "https://paikarinin.com/api/v1/products?per_page=1"; do
+            echo "=== GET $u"; curl -sS -m 30 -i -H 'Accept: application/json' "$u" | head -c 900; echo
+          done
+          echo "=== POST login (fake credentials)"
+          curl -sS -m 30 -i -X POST -H 'Accept: application/json' -H 'Content-Type: application/json; charset=utf-8' \
+            -d '{"email":"nobody-test@example.com","password":"wrongpass123","device_name":"android"}' \
+            https://paikarinin.com/api/v1/auth/login | head -c 1500; echo
+          echo "=== GET me with fake token"
+          curl -sS -m 30 -i -H 'Accept: application/json' -H 'Authorization: Bearer 1|fake' https://paikarinin.com/api/v1/auth/me | head -c 900; echo
