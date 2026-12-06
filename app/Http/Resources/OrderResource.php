@@ -26,6 +26,12 @@ class OrderResource extends JsonResource
                 'address' => $this->shipping_address, 'city' => $this->shipping_city, 'area' => $this->shipping_area,
             ],
             'customer_note' => $this->customer_note,
+            'courier' => $this->courier ? [
+                'name' => $this->courier,
+                'status' => $this->courier_status,
+                'tracking_code' => $this->courier_tracking_code,
+                'tracking_url' => $this->trackingUrl(),
+            ] : null,
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($i) => [
                 'product_id' => $i->product_id, 'name' => $i->product_name, 'sku' => $i->sku, 'unit' => $i->unit,
                 'quantity' => $i->quantity, 'unit_price' => (float) $i->unit_price, 'line_total' => (float) $i->line_total,

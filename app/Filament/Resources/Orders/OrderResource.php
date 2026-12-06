@@ -9,9 +9,11 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Courier\SteadfastService;
 use App\Services\OrderService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -20,6 +22,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -32,7 +35,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 class OrderResource extends Resource
@@ -154,6 +159,15 @@ class OrderResource extends Resource
                     TextEntry::make('shipping_charge')->label('ডেলিভারি চার্জ')->formatStateUsing($money),
                 ]),
             ]),
+            Section::make('কুরিয়ার')->columnSpan(1)->visible(fn (Order $r) => $r->sentToCourier())->schema([
+                TextEntry::make('courier_status')->label('Steadfast স্ট্যাটাস')->badge()
+                    ->formatStateUsing(fn ($state) => SteadfastService::STATUSES[$state] ?? $state),
+                TextEntry::make('courier_consignment_id')->label('কনসাইনমেন্ট আইডি')->copyable(),
+                TextEntry::make('courier_tracking_code')->label('ট্র্যাকিং কোড')->copyable()
+                    ->url(fn (Order $r) => $r->trackingUrl())->openUrlInNewTab(),
+                TextEntry::make('courier_cod_amount')->label('COD')->formatStateUsing($money),
+                TextEntry::make('courier_updated_at')->label('শেষ আপডেট')->since(),
+            ]),
             Section::make('ডেলিভারি')->columnSpan(1)->schema([
                 TextEntry::make('shipping_name')->label('প্রাপক'),
                 TextEntry::make('shipping_phone')->label('মোবাইল'),
@@ -176,6 +190,9 @@ class OrderResource extends Resource
                 TextColumn::make('due_amount')->label('বাকি')->money('BDT')->sortable()->color(fn ($state) => $state > 0 ? 'danger' : null),
                 TextColumn::make('status')->label('স্ট্যাটাস')->badge()->formatStateUsing(fn (OrderStatus $state) => $state->label())->color(fn (OrderStatus $state) => $state->color()),
                 TextColumn::make('payment_status')->label('পেমেন্ট')->badge()->formatStateUsing(fn (PaymentStatus $state) => $state->label())->color(fn (PaymentStatus $state) => $state->color()),
+                TextColumn::make('courier_status')->label('কুরিয়ার')->badge()->placeholder('—')
+                    ->formatStateUsing(fn ($state) => SteadfastService::STATUSES[$state] ?? $state)
+                    ->description(fn (Order $r) => $r->courier_tracking_code),
                 TextColumn::make('source')->label('মাধ্যম')->badge()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('creator.name')->label('তৈরি করেছেন')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('তারিখ')->dateTime('d M y, h:i A')->sortable(),
@@ -185,12 +202,40 @@ class OrderResource extends Resource
                 SelectFilter::make('payment_status')->label('পেমেন্ট')->options(PaymentStatus::options()),
                 SelectFilter::make('created_by')->label('তৈরি করেছেন (স্টাফ)')
                     ->options(fn () => User::whereIn('role', ['staff', 'admin'])->pluck('name', 'id')->all()),
+                Filter::make('ready_to_ship')->label('কুরিয়ারে পাঠানো বাকি')
+                    ->query(fn (Builder $q) => $q->whereIn('status', ['confirmed', 'processing'])->whereNull('courier_consignment_id')),
                 Filter::make('has_due')->label('বাকি আছে')->query(fn (Builder $q) => $q->where('due_amount', '>', 0)),
             ])
             ->recordActions([
                 ViewAction::make(),
                 Action::make('invoice')->label('ইনভয়েস')->icon(Heroicon::OutlinedPrinter)
                     ->url(fn (Order $r) => route('orders.invoice', $r))->openUrlInNewTab(),
+            ])
+            ->toolbarActions([
+                BulkAction::make('sendSteadfast')->label('Steadfast-এ পাঠান')->icon(Heroicon::OutlinedTruck)
+                    ->visible(fn () => app(SteadfastService::class)->isConfigured())
+                    ->requiresConfirmation()
+                    ->modalDescription('শুধু কনফার্মড/প্রস্তুত এবং আগে না পাঠানো অর্ডারগুলো পাঠানো হবে। COD = প্রতিটি অর্ডারের বাকি টাকা।')
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (Collection $records) {
+                        $service = app(SteadfastService::class);
+                        $ok = 0;
+                        $errors = [];
+                        foreach ($records as $order) {
+                            if (! $service->canSend($order)) {
+                                continue;
+                            }
+                            try {
+                                $service->send($order);
+                                $ok++;
+                            } catch (\RuntimeException|ValidationException $e) {
+                                $errors[] = "{$order->order_number}: {$e->getMessage()}";
+                            }
+                        }
+                        Notification::make()->title("{$ok}টি অর্ডার Steadfast-এ পাঠানো হয়েছে")
+                            ->body($errors ? implode("\n", $errors) : null)
+                            ->color($errors ? 'warning' : 'success')->send();
+                    }),
             ]);
     }
 
@@ -222,6 +267,41 @@ class OrderResource extends Resource
                 app(OrderService::class)->changeStatus($record, OrderStatus::from($data['status']), $data['note'] ?? null);
             })
             ->successNotificationTitle('স্ট্যাটাস আপডেট হয়েছে');
+    }
+
+    public static function steadfastSendAction(): Action
+    {
+        return Action::make('sendSteadfast')->label('Steadfast-এ পাঠান')->icon(Heroicon::OutlinedTruck)->color('primary')
+            ->visible(fn (Order $record) => app(SteadfastService::class)->canSend($record))
+            ->schema(fn (Order $record) => [
+                TextInput::make('cod_amount')->label('COD (কুরিয়ার যে টাকা তুলবে)')->numeric()->minValue(0)->required()
+                    ->default((float) $record->due_amount),
+                Textarea::make('note')->label('কুরিয়ারের জন্য নোট')->rows(2),
+            ])
+            ->action(function (Order $record, array $data, Action $action) {
+                try {
+                    app(SteadfastService::class)->send($record, (float) $data['cod_amount'], $data['note'] ?? null);
+                } catch (\RuntimeException $e) {
+                    Notification::make()->title('পাঠানো যায়নি')->body($e->getMessage())->danger()->send();
+                    $action->halt();
+                }
+            })
+            ->successNotificationTitle('Steadfast-এ পাঠানো হয়েছে');
+    }
+
+    public static function steadfastRefreshAction(): Action
+    {
+        return Action::make('refreshSteadfast')->label('কুরিয়ার স্ট্যাটাস আপডেট')->icon(Heroicon::OutlinedArrowPath)->color('gray')
+            ->visible(fn (Order $record) => $record->courier === 'steadfast' && app(SteadfastService::class)->isConfigured())
+            ->action(function (Order $record, Action $action) {
+                try {
+                    $o = app(SteadfastService::class)->refresh($record);
+                    Notification::make()->title('Steadfast: '.(SteadfastService::STATUSES[$o->courier_status] ?? $o->courier_status))->success()->send();
+                } catch (\RuntimeException $e) {
+                    Notification::make()->title('আপডেট হয়নি')->body($e->getMessage())->danger()->send();
+                    $action->halt();
+                }
+            });
     }
 
     public static function paymentAction(): Action

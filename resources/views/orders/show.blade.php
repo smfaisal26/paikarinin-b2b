@@ -35,6 +35,10 @@
                 <p class="font-semibold">ডেলিভারি</p>
                 <p>{{ $order->shipping_name }} · {{ $order->shipping_phone }}</p>
                 <p class="text-gray-600">{{ $order->shipping_address }}{{ $order->shipping_city ? ', '.$order->shipping_city : '' }}</p>
+                @if($order->trackingUrl())
+                    <p class="mt-2">Steadfast: <strong>{{ \App\Services\Courier\SteadfastService::STATUSES[$order->courier_status] ?? $order->courier_status }}</strong></p>
+                    <a href="{{ $order->trackingUrl() }}" target="_blank" rel="noopener" class="mt-1 inline-block font-semibold text-brand-700 underline">ট্র্যাক করুন ({{ $order->courier_tracking_code }})</a>
+                @endif
             </div>
         </div>
     </div>

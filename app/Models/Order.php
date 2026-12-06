@@ -19,7 +19,8 @@ class Order extends Model
         'order_number', 'customer_id', 'created_by', 'source', 'status', 'payment_method', 'payment_status',
         'subtotal', 'discount', 'shipping_charge', 'total', 'paid_amount', 'due_amount',
         'shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city', 'shipping_area',
-        'customer_note', 'admin_note', 'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at',
+        'customer_note', 'admin_note', 'courier', 'courier_consignment_id', 'courier_tracking_code',
+        'courier_status', 'courier_cod_amount', 'courier_sent_at', 'courier_updated_at', 'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at',
     ];
 
     protected function casts(): array
@@ -38,6 +39,9 @@ class Order extends Model
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'courier_cod_amount' => 'decimal:2',
+            'courier_sent_at' => 'datetime',
+            'courier_updated_at' => 'datetime',
         ];
     }
 
@@ -69,6 +73,18 @@ class Order extends Model
     public function scopeOpen(Builder $q): Builder
     {
         return $q->where('status', '!=', OrderStatus::Cancelled);
+    }
+
+    public function sentToCourier(): bool
+    {
+        return $this->courier_consignment_id !== null;
+    }
+
+    public function trackingUrl(): ?string
+    {
+        return $this->courier === 'steadfast' && $this->courier_tracking_code
+            ? 'https://steadfast.com.bd/t/'.$this->courier_tracking_code
+            : null;
     }
 
     public function isCancelled(): bool

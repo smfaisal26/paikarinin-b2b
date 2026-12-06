@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -27,13 +29,23 @@ class Settings
         'unverified_price_message' => 'দাম দেখতে আপনার ইমেইল ভেরিফাই করুন',
         'pending_approval_message' => 'আপনার অ্যাকাউন্ট অনুমোদনের অপেক্ষায় আছে',
         // Orders
-        'payment_methods' => ['cod', 'credit'],
+        'payment_methods' => ['cod'],
         'shipping_inside_dhaka' => 0,
         'shipping_outside_dhaka' => 0,
         'min_order_amount' => 0,
         'low_stock_threshold' => 10,
         'invoice_note' => 'পাইকারিনিন থেকে কেনাকাটার জন্য ধন্যবাদ।',
+        // Courier: Steadfast
+        'steadfast_enabled' => false,
+        'steadfast_base_url' => 'https://portal.packzy.com/api/v1',
+        'steadfast_api_key' => '',
+        'steadfast_secret_key' => '',
+        'steadfast_webhook_token' => '',
+        'steadfast_auto_cod_payment' => true,
     ];
+
+    /** Stored encrypted at rest and never written to the activity log. */
+    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token'];
 
     public static function all(): array
     {
@@ -44,6 +56,16 @@ class Settings
 
             return Setting::query()->pluck('value', 'key')->all();
         });
+
+        foreach (self::SECRETS as $secret) {
+            if (filled($stored[$secret] ?? null)) {
+                try {
+                    $stored[$secret] = Crypt::decryptString($stored[$secret]);
+                } catch (DecryptException) {
+                    $stored[$secret] = '';
+                }
+            }
+        }
 
         return array_merge(self::DEFAULTS, $stored);
     }
@@ -56,10 +78,12 @@ class Settings
     public static function set(string $key, mixed $value, string $group = 'general'): void
     {
         $old = self::all()[$key] ?? null;
-        Setting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => $group]);
-        if ($old !== $value && auth()->check()) {
-            Activity::log('setting.updated', "সেটিং পরিবর্তন: {$key}", null, ['old' => $old, 'new' => $value]);
-        }
+        $isSecret = in_array($key, self::SECRETS, true);
+        $stored = $isSecret && filled($value) ? Crypt::encryptString((string) $value) : $value;
+        Setting::updateOrCreate(['key' => $key], ['value' => $stored, 'group' => $group]);
         Cache::forget(self::CACHE_KEY);
+        if ($old !== $value && auth()->check()) {
+            Activity::log('setting.updated', "সেটিং পরিবর্তন: {$key}", null, $isSecret ? [] : ['old' => $old, 'new' => $value]);
+        }
     }
 }

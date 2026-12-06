@@ -4,17 +4,21 @@ namespace App\Filament\Pages;
 
 use App\Enums\PaymentMethod;
 use App\Filament\Concerns\AdminOnly;
+use App\Services\Courier\SteadfastService;
 use App\Support\Settings;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 /**
@@ -39,7 +43,8 @@ class ManageSettings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(Settings::all());
+        // Secrets are never sent to the browser; blank = keep the saved value.
+        $this->form->fill(collect(Settings::all())->except(Settings::SECRETS)->all());
     }
 
     public function form(Schema $schema): Schema
@@ -68,17 +73,58 @@ class ManageSettings extends Page
                 TextInput::make('low_stock_threshold')->label('কম স্টক সতর্কতা (পরিমাণ)')->numeric()->integer()->minValue(0)->required(),
                 Textarea::make('invoice_note')->label('ইনভয়েসের নিচের লেখা')->rows(2)->columnSpanFull(),
             ]),
+            Section::make('কুরিয়ার: Steadfast')->columns(2)
+                ->description('Steadfast মার্চেন্ট প্যানেল › API থেকে API Key ও Secret Key কপি করে এখানে বসান। কী-গুলো এনক্রিপ্ট করে সেভ হয় এবং আর দেখানো হয় না।')
+                ->schema([
+                    Toggle::make('steadfast_enabled')->label('Steadfast চালু')->columnSpanFull(),
+                    TextInput::make('steadfast_api_key')->label('API Key')->password()->revealable()
+                        ->placeholder(fn () => filled(Settings::get('steadfast_api_key')) ? '•••••• সেভ করা আছে (বদলাতে নতুন দিন)' : 'API Key দিন'),
+                    TextInput::make('steadfast_secret_key')->label('Secret Key')->password()->revealable()
+                        ->placeholder(fn () => filled(Settings::get('steadfast_secret_key')) ? '•••••• সেভ করা আছে (বদলাতে নতুন দিন)' : 'Secret Key দিন'),
+                    TextInput::make('steadfast_base_url')->label('API Base URL')->url()->required()->columnSpanFull(),
+                    Toggle::make('steadfast_auto_cod_payment')->label('ডেলিভারি হলে COD টাকা অটো পেমেন্ট হিসেবে যোগ হবে')->columnSpanFull(),
+                    TextEntry::make('webhook_url')->label('Webhook URL (Steadfast প্যানেলে বসান)')
+                        ->state(fn () => route('webhooks.steadfast'))->copyable(),
+                    TextEntry::make('webhook_token')->label('Webhook Bearer Token')
+                        ->state(fn () => Settings::get('steadfast_webhook_token') ?: 'নিচের "নতুন Webhook টোকেন" বাটনে তৈরি করুন')->copyable(),
+                ]),
         ]);
     }
 
     public function save(): void
     {
         foreach ($this->form->getState() as $key => $value) {
+            if (in_array($key, Settings::SECRETS, true) && blank($value)) {
+                continue; // keep the saved secret
+            }
             if (array_key_exists($key, Settings::DEFAULTS)) {
                 Settings::set($key, $value);
             }
         }
 
+        $this->form->fill(collect(Settings::all())->except(Settings::SECRETS)->all());
         Notification::make()->title('সেটিংস সেভ হয়েছে')->success()->send();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('testSteadfast')->label('Steadfast কানেকশন টেস্ট')->icon(Heroicon::OutlinedSignal)->color('gray')
+                ->action(function () {
+                    try {
+                        $balance = app(SteadfastService::class)->balance();
+                        Notification::make()->title('Steadfast কানেক্টেড ✔')->body('ব্যালেন্স: ৳'.number_format($balance, 2))->success()->send();
+                    } catch (\RuntimeException $e) {
+                        Notification::make()->title('কানেক্ট হয়নি')->body($e->getMessage())->danger()->send();
+                    }
+                }),
+            Action::make('newWebhookToken')->label('নতুন Webhook টোকেন')->icon(Heroicon::OutlinedKey)->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription('নতুন টোকেন তৈরি হলে Steadfast প্যানেলেও নতুনটা বসাতে হবে।')
+                ->action(function () {
+                    Settings::set('steadfast_webhook_token', Str::random(48));
+                    Notification::make()->title('নতুন টোকেন তৈরি হয়েছে, নিচে কপি করুন')->success()->send();
+                }),
+        ];
     }
 }

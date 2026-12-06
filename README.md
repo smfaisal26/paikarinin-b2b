@@ -26,7 +26,17 @@ Laravel 13 (PHP 8.3+) · MySQL · Filament 5 admin panel · Sanctum REST API · 
 | Invoices | Printable invoice for every order (`/orders/{number}/invoice`) — print or "Save as PDF" from the browser. |
 | Settings | Enabled payment methods, delivery charge inside/outside Dhaka, minimum order amount, low-stock threshold, invoice note. |
 
-Roadmap: Phase 3 payment gateways (bKash / Nagad / SSLCommerz) and couriers (Steadfast / Pathao / RedX).
+### Phase 3 — Steadfast courier (payment: COD only for now)
+
+1. **Admin › সাইট সেটিংস › কুরিয়ার: Steadfast** — turn it on and paste the API Key and Secret Key from the Steadfast merchant panel. Keys are encrypted in the database and never shown again (leave blank to keep).
+2. Click **Steadfast কানেকশন টেস্ট** (shows your Steadfast balance).
+3. Click **নতুন Webhook টোকেন**, then in the Steadfast panel set the webhook URL (`https://<your-domain>/api/webhooks/steadfast`) and that Bearer token.
+4. On a confirmed order: **Steadfast-এ পাঠান** (COD defaults to the order's due). Or select many orders in the list → bulk send. The order becomes "shipped" and gets a tracking code.
+5. Status updates come by webhook (or **কুরিয়ার স্ট্যাটাস আপডেট**). On delivered / partial delivered the order is marked delivered and the collected COD is recorded as a payment (toggle in settings). Returns/cancellations are only flagged — cancel the order yourself so stock is restored after checking the parcel.
+
+Customers see the Steadfast status and a tracking link on their order page and in the API (`courier.tracking_url`).
+
+Payment methods default to **COD only**; credit and others can be switched on in settings. Gateways (bKash / Nagad / SSLCommerz) and other couriers can be added later the same way (`app/Services/Courier`).
 
 ## REST API v1
 

@@ -3,7 +3,11 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Webhooks\SteadfastWebhookController;
 use Illuminate\Support\Facades\Route;
+
+// Courier webhooks (server-to-server, Bearer token checked in the controller).
+Route::post('webhooks/steadfast', SteadfastWebhookController::class)->middleware('throttle:120,1')->name('webhooks.steadfast');
 
 /*
 | Versioned REST API used by the future mobile app. Auth: Sanctum bearer tokens.

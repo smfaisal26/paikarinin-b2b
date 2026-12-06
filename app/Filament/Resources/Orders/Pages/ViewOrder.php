@@ -15,6 +15,8 @@ class ViewOrder extends ViewRecord
     {
         return [
             OrderResource::statusAction()->after(fn () => $this->refreshFormData(['status'])),
+            OrderResource::steadfastSendAction(),
+            OrderResource::steadfastRefreshAction(),
             OrderResource::paymentAction(),
             Action::make('invoice')->label('ইনভয়েস প্রিন্ট')->icon(Heroicon::OutlinedPrinter)->color('gray')
                 ->url(fn () => route('orders.invoice', $this->record))->openUrlInNewTab(),

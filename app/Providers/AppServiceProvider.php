@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer('*', function ($view) {
-            $view->with('settings', Settings::all());
+            $view->with('settings', collect(Settings::all())->except(Settings::SECRETS)->all());
         });
     }
 }
