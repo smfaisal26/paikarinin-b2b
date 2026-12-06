@@ -78,7 +78,7 @@ fun App() {
 
     // Refresh the profile (verification / price access may have changed since last time).
     LaunchedEffect(AppState.loggedIn) {
-        if (AppState.loggedIn) runCatching { Api.me() }.onSuccess { AppState.setUser(it) }
+        if (AppState.loggedIn) runCatching { Api.me() }.onSuccess { AppState.updateUser(it) }
     }
 
     Scaffold(bottomBar = {

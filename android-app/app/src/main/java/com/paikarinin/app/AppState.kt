@@ -51,11 +51,11 @@ object AppState {
     fun saveSession(token: String, u: User) {
         Api.token = token
         prefs.edit().putString("token", token).apply()
-        setUser(u)
+        updateUser(u)
         loggedIn = true
     }
 
-    fun setUser(u: User) {
+    fun updateUser(u: User) {
         user = u
         prefs.edit().putString("user", Api.json.encodeToString(User.serializer(), u)).apply()
     }
