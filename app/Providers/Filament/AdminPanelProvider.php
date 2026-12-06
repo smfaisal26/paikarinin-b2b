@@ -28,8 +28,16 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('Paikarinin Admin')
+            ->brandLogo(fn () => asset('images/logo.png'))
+            ->brandLogoHeight('2.75rem')
+            ->favicon(fn () => asset('favicon.ico'))
             ->colors([
-                'primary' => Color::Emerald,
+                // Brand maroon #800000 as the 600 shade (buttons), not Filament's generic lightness.
+                'primary' => array_map(fn (string $hex) => Color::convertToOklch($hex), [
+                    50 => '#fdf2f2', 100 => '#fbe3e3', 200 => '#f5c2c2', 300 => '#e99393',
+                    400 => '#d35b5b', 500 => '#b02a2a', 600 => '#800000', 700 => '#6b0000',
+                    800 => '#560000', 900 => '#420000', 950 => '#2a0000',
+                ]),
             ])
             ->font('Hind Siliguri')
             ->sidebarCollapsibleOnDesktop()

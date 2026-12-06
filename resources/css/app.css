@@ -7,12 +7,12 @@
 
 @theme {
     --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
-    --color-brand-50: #ecfdf5;
-    --color-brand-100: #d1fae5;
-    --color-brand-500: #10b981;
-    --color-brand-600: #059669;
-    --color-brand-700: #047857;
-    --color-brand-800: #065f46;
+    --color-brand-50: #fdf2f2;
+    --color-brand-100: #f9dede;
+    --color-brand-500: #a52a2a;
+    --color-brand-600: #800000;
+    --color-brand-700: #6b0000;
+    --color-brand-800: #520000;
     --color-accent-500: #f97316;
     --color-accent-600: #ea580c;
 }
