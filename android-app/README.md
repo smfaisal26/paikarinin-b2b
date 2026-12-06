@@ -18,5 +18,4 @@ Locally: put the Hind Siliguri TTFs in `app/src/main/res/font/` as `hind_regular
 `hind_medium.ttf`, `hind_semibold.ttf`, `hind_bold.ttf` (the workflow downloads them), then
 `./gradlew assembleRelease`.
 
-`keystore/sideload.jks` is a non-secret key used only so each new APK installs over the previous
-one. Make a separate private upload key before publishing on Google Play.
+`keystore/sideload.jks` is a non-secret key for the direct-download APK only (so updates install over each other). The Google Play AAB is built unsigned (`-PunsignedBundle=true`) and signed afterwards with the private upload key, which is not in this repo.

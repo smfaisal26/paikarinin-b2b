@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,7 +51,7 @@ fun LoginScreen(onDone: () -> Unit, onRegister: () -> Unit, onSkip: () -> Unit) 
     var info by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().background(Ground).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(Ground).imePadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
         Box(
             Modifier.fillMaxWidth().height(220.dp).background(Maroon, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)),
             contentAlignment = Alignment.Center,
@@ -111,7 +114,7 @@ fun RegisterScreen(onBack: () -> Unit, onDone: () -> Unit) {
 
     Scaffold(topBar = { MaroonTopBar("নতুন অ্যাকাউন্ট", onBack) }, containerColor = Ground) { pad ->
         Column(
-            Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.padding(pad).consumeWindowInsets(pad).imePadding().fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("দোকান বা ব্যবসার তথ্য দিন। যাচাই হওয়ার পর পাইকারি দাম দেখতে পাবেন।", color = Muted, style = MaterialTheme.typography.bodyMedium)

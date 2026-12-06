@@ -4,6 +4,10 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -54,6 +58,10 @@ import com.paikarinin.app.ui.WalletScreen
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.rgb(0x80, 0, 0)),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE),
+        )
         AppState.init(applicationContext)
         setContent { PaikarininTheme { App() } }
     }
@@ -81,7 +89,7 @@ fun App() {
         if (AppState.loggedIn) runCatching { Api.me() }.onSuccess { AppState.updateUser(it) }
     }
 
-    Scaffold(bottomBar = {
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = {
         if (tabs.any { it.route == route }) NavigationBar(containerColor = Color.White) {
             tabs.forEach { t ->
                 NavigationBarItem(
@@ -100,7 +108,7 @@ fun App() {
             }
         }
     }) { pad ->
-        Box(Modifier.padding(pad)) {
+        Box(Modifier.padding(pad).consumeWindowInsets(pad)) {
             NavHost(nav, startDestination = start) {
                 composable("login") {
                     LoginScreen(

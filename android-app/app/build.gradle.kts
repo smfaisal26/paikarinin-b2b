@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "com.paikarinin.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.paikarinin.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("VERSION_CODE") ?: "0")
         buildConfigField("String", "API_BASE", "\"https://paikarinin.com/api/v1/\"")
@@ -33,7 +33,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("sideload")
+            // -PunsignedBundle=true builds an unsigned AAB for Google Play; it is signed
+            // afterwards with the private upload key, which never goes into this repo.
+            signingConfig = if (project.hasProperty("unsignedBundle")) null else signingConfigs.getByName("sideload")
         }
         debug {
             signingConfig = signingConfigs.getByName("sideload")

@@ -43,18 +43,22 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "Paikarinin-v1.0.${VERSION_CODE}.apk"
+          ./gradlew --no-daemon bundleRelease -PunsignedBundle=true
+          cp app/build/outputs/bundle/release/app-release.aab "Paikarinin-v1.0.${VERSION_CODE}-unsigned.aab"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Paikarinin-apk
-          path: android-app/Paikarinin-v1.0.*.apk
+          path: |
+            android-app/Paikarinin-v1.0.*.apk
+            android-app/Paikarinin-v1.0.*-unsigned.aab
 
       - name: Publish GitHub release with the APK
         env:
           GH_TOKEN: ${{ github.token }}
           N: ${{ github.run_number }}
         run: |
-          gh release create "android-v1.0.${N}" "Paikarinin-v1.0.${N}.apk" \
+          gh release create "android-v1.0.${N}" "Paikarinin-v1.0.${N}.apk" "Paikarinin-v1.0.${N}-unsigned.aab" \
             --target "${GITHUB_SHA}" \
             --title "পাইকারী নিন অ্যাপ v1.0.${N}" \
             --notes "Android APK (branch ${GITHUB_REF_NAME}). ফোনে APK ডাউনলোড করে ইনস্টল করুন।"

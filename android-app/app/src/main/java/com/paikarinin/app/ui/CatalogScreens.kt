@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -176,9 +178,11 @@ fun HomeScreen(openProduct: (String) -> Unit, initialCategory: String? = null, t
         containerColor = Ground,
         topBar = {
             if (title != null) MaroonTopBar(title, onBack)
-            else Column(Modifier.background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Image(painterResource(R.drawable.logo), contentDescription = "পাইকারী নিন", modifier = Modifier.height(36.dp))
-                SearchBox(query, { query = it }) { applied = query.trim() }
+            else Column(Modifier.background(Maroon).statusBarsPadding()) {
+                Column(Modifier.background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Image(painterResource(R.drawable.logo), contentDescription = "পাইকারী নিন", modifier = Modifier.height(36.dp))
+                    SearchBox(query, { query = it }) { applied = query.trim() }
+                }
             }
         },
     ) { pad ->
@@ -286,7 +290,7 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
         val pr = p.pricing
         val unit = pr.tiers.sortedBy { it.min_qty }.lastOrNull { it.min_qty <= qty }?.unit_price ?: pr.unit_price
         Row(
-            Modifier.fillMaxWidth().background(Color.White).border(1.dp, Line).padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().background(Color.White).border(1.dp, Line).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (pr.price_visible) Column {

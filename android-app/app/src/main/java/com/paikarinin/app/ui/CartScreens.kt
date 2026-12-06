@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -58,7 +60,7 @@ import kotlinx.coroutines.launch
 fun CartScreen(onCheckout: () -> Unit, onShop: () -> Unit) {
     val cart = AppState.cart
     Scaffold(topBar = { MaroonTopBar("কার্ট") }, containerColor = Ground, bottomBar = {
-        if (cart.isNotEmpty()) Column(Modifier.background(Color.White).border(1.dp, Line).padding(horizontal = 16.dp, vertical = 10.dp)) {
+        if (cart.isNotEmpty()) Column(Modifier.background(Color.White).border(1.dp, Line).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 Text("সাবটোটাল", modifier = Modifier.weight(1f))
                 Text(money(cart.sumOf { it.lineTotal() }), color = Maroon, fontWeight = FontWeight.Bold)
@@ -128,7 +130,7 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (String) -> Unit) {
     val total = subtotal + ship
 
     Scaffold(topBar = { MaroonTopBar("চেকআউট", onBack) }, containerColor = Ground, bottomBar = {
-        Box(Modifier.background(Color.White).border(1.dp, Line).padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Box(Modifier.fillMaxWidth().background(Color.White).border(1.dp, Line).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
             PrimaryButton("অর্ডার কনফার্ম করুন · ${money(total)}", loading = placing, onClick = {
                 if (name.isBlank() || phone.isBlank() || address.isBlank()) { error = "নাম, মোবাইল ও ঠিকানা দিন"; return@PrimaryButton }
                 placing = true; error = null

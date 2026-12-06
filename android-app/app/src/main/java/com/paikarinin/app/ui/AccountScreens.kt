@@ -86,10 +86,12 @@ fun AccountScreen(openPoints: () -> Unit, openWallet: () -> Unit, openOrders: ()
             MenuRow("পয়েন্ট ও গিফট", openPoints)
             MenuRow("রেফারেল ওয়ালেট", openWallet)
             MenuRow("ওয়েবসাইট খুলুন") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SITE_URL))) }
+            MenuRow("অ্যাকাউন্ট ডিলিট") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SITE_URL + "/account/delete"))) }
             SecondaryButton("লগআউট", {
                 scope.launch { Api.logout(); AppState.clearSession(); Toast.makeText(ctx, "লগআউট হয়েছে", Toast.LENGTH_SHORT).show() }
             }, Modifier.fillMaxWidth())
             }
+            MenuRow("প্রাইভেসি পলিসি") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SITE_URL + "/privacy"))) }
         }
     }
 }
