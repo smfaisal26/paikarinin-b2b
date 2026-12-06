@@ -2,9 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\PaymentMethod;
 use App\Filament\Concerns\AdminOnly;
 use App\Support\Settings;
 use BackedEnum;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -55,6 +58,15 @@ class ManageSettings extends Page
                 TextInput::make('guest_price_message')->label('গেস্টদের জন্য মেসেজ')->required(),
                 TextInput::make('unverified_price_message')->label('ইমেইল ভেরিফাই না করাদের জন্য মেসেজ')->required(),
                 TextInput::make('pending_approval_message')->label('অনুমোদনের অপেক্ষায় থাকাদের জন্য মেসেজ')->required(),
+            ]),
+            Section::make('অর্ডার ও ডেলিভারি')->columns(2)->schema([
+                CheckboxList::make('payment_methods')->label('কাস্টমারের জন্য চালু পেমেন্ট পদ্ধতি')->columnSpanFull()
+                    ->options(PaymentMethod::options())->columns(3)->required(),
+                TextInput::make('shipping_inside_dhaka')->label('ডেলিভারি চার্জ: ঢাকার ভেতরে (৳)')->numeric()->minValue(0)->required(),
+                TextInput::make('shipping_outside_dhaka')->label('ডেলিভারি চার্জ: ঢাকার বাইরে (৳)')->numeric()->minValue(0)->required(),
+                TextInput::make('min_order_amount')->label('সর্বনিম্ন অর্ডার মূল্য (৳)')->numeric()->minValue(0)->required(),
+                TextInput::make('low_stock_threshold')->label('কম স্টক সতর্কতা (পরিমাণ)')->numeric()->integer()->minValue(0)->required(),
+                Textarea::make('invoice_note')->label('ইনভয়েসের নিচের লেখা')->rows(2)->columnSpanFull(),
             ]),
         ]);
     }

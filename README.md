@@ -13,7 +13,20 @@ Laravel 13 (PHP 8.3+) · MySQL · Filament 5 admin panel · Sanctum REST API · 
 | Admin panel | `/admin` — products (with group prices & tiers), categories, customer groups, customers (approve / verify / resend), staff & admins, site settings. Staff can't delete or open admin-only pages. |
 | API (for mobile app) | `/api/v1/...` — see below |
 
-Roadmap: Phase 2 orders (customer + staff-on-behalf), due & credit limit, inventory movements, staff activity log, invoices. Phase 3 payments (bKash / Nagad / SSLCommerz) and couriers (Steadfast / Pathao / RedX).
+### Phase 2 — Orders
+
+| Area | Details |
+|---|---|
+| Customer ordering | Session cart → checkout (website) or `POST /api/v1/orders` (app). Same rules everywhere via `App\Services\OrderService`. |
+| Staff ordering | **Admin › অর্ডার › কাস্টমারের পক্ষে অর্ডার** — any customer (even unverified), optional discount & delivery charge override. |
+| Order control | Status flow pending → confirmed → processing → shipped → delivered (or cancelled; cancelling restores stock). Orders are never edited or deleted freely. |
+| Due & credit | Each order tracks paid / due. Record partial payments (cash, bKash, Nagad, bank…). Credit ("বাকিতে") orders are blocked once due + order total exceeds the customer's credit limit. |
+| Inventory | Every stock change is a `stock_movements` row (order, cancel, purchase, adjustment, return, damage). Adjust from the product list. Low-stock filter + dashboard card. |
+| Staff activity | `activity_logs`: logins, orders, status changes, payments, and every product/customer/category/group/settings change by staff or admin, with old → new values. Admin-only. |
+| Invoices | Printable invoice for every order (`/orders/{number}/invoice`) — print or "Save as PDF" from the browser. |
+| Settings | Enabled payment methods, delivery charge inside/outside Dhaka, minimum order amount, low-stock threshold, invoice note. |
+
+Roadmap: Phase 3 payment gateways (bKash / Nagad / SSLCommerz) and couriers (Steadfast / Pathao / RedX).
 
 ## REST API v1
 
@@ -32,6 +45,10 @@ Auth with `Authorization: Bearer <token>`.
 | GET | `/api/v1/products/{slug}` | |
 | GET | `/api/v1/products/{slug}/quote?qty=` | unit price, total, tiers, MOQ errors |
 | GET | `/api/v1/settings` | public site info |
+| GET | `/api/v1/orders/options` | enabled payment methods, delivery charges (verified users) |
+| GET | `/api/v1/orders` | my orders + `meta.outstanding_due`, `available_credit` |
+| POST | `/api/v1/orders` | `items[{product_id, quantity}]`, shipping_*, payment_method |
+| GET | `/api/v1/orders/{order_number}` | |
 
 ## Local setup
 

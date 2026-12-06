@@ -26,6 +26,13 @@ class Settings
         'guest_price_message' => 'পাইকারি দাম দেখতে লগইন করুন',
         'unverified_price_message' => 'দাম দেখতে আপনার ইমেইল ভেরিফাই করুন',
         'pending_approval_message' => 'আপনার অ্যাকাউন্ট অনুমোদনের অপেক্ষায় আছে',
+        // Orders
+        'payment_methods' => ['cod', 'credit'],
+        'shipping_inside_dhaka' => 0,
+        'shipping_outside_dhaka' => 0,
+        'min_order_amount' => 0,
+        'low_stock_threshold' => 10,
+        'invoice_note' => 'পাইকারিনিন থেকে কেনাকাটার জন্য ধন্যবাদ।',
     ];
 
     public static function all(): array
@@ -48,7 +55,11 @@ class Settings
 
     public static function set(string $key, mixed $value, string $group = 'general'): void
     {
+        $old = self::all()[$key] ?? null;
         Setting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => $group]);
+        if ($old !== $value && auth()->check()) {
+            Activity::log('setting.updated', "সেটিং পরিবর্তন: {$key}", null, ['old' => $old, 'new' => $value]);
+        }
         Cache::forget(self::CACHE_KEY);
     }
 }

@@ -40,7 +40,9 @@
                             </table>
                         @endif
 
-                        <label class="label mt-4">পরিমাণ (সর্বনিম্ন {{ $product->moq }} {{ $product->unit }})</label>
+                        <form method="POST" action="{{ route('cart.add', $product) }}">
+                        @csrf
+                        <label class="label mt-4">পরিমাণ (সর্বনিম্ন {{ $product->moq }} {{ $product->unit }}@if($product->order_step > 1), {{ $product->order_step }}-এর গুণিতক@endif)</label>
                         <div class="flex items-center gap-2">
                             <button type="button" data-step="-1" class="btn-outline h-11 w-11 p-0 text-xl">−</button>
                             <input type="number" name="qty" value="{{ $product->moq }}" min="{{ $product->moq }}" step="{{ $product->order_step }}" class="input h-11 w-28 text-center">
@@ -48,7 +50,9 @@
                         </div>
                         <p data-errors class="error hidden"></p>
                         <p class="mt-3 text-lg">মোট: <span data-total class="font-bold">{{ $quote['currency'] }}{{ number_format($quote['total'], 2) }}</span></p>
-                        <button disabled class="btn-accent mt-4 w-full cursor-not-allowed opacity-60" title="শীঘ্রই আসছে">অর্ডার করুন (শীঘ্রই)</button>
+                        @error('qty')<p class="error">{{ $message }}</p>@enderror
+                        <button class="btn-accent mt-4 w-full" @disabled(! $product->inStock())>কার্টে যোগ করুন</button>
+                        </form>
                     </div>
                 @else
                     <x-price-box :product="$product" :quote="$quote" class="text-base" />
