@@ -23,7 +23,7 @@ class WalletService
             return 0.0;
         }
         $per = max(1, (float) Settings::get('referral_per_amount', 200));
-        $reward = max(0, (float) Settings::get('referral_reward', 0.5));
+        $reward = max(0, (float) Settings::get('referral_reward', 1));
 
         return round(floor(max(0, $amount) / $per) * $reward, 2);
     }

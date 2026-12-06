@@ -28,7 +28,7 @@ class Settings
         'points_per_amount' => 100,
         'referral_enabled' => true,
         'referral_per_amount' => 200,
-        'referral_reward' => 0.5,
+        'referral_reward' => 1,
         'invoice_shipping_note' => 'ডেলিভারি চার্জ পণ্যের ওজনের উপর পরিবর্তন হতে পারে।',
         'fb_pixel_id' => '',
         'fb_test_event_code' => '',

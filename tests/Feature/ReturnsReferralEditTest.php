@@ -70,11 +70,11 @@ class ReturnsReferralEditTest extends TestCase
         $referrer = User::factory()->create();
         $customer = User::factory()->create(['referred_by' => $referrer->id]);
 
-        $order = $this->advance($this->order($customer, 100, 25), OrderStatus::Confirmed, OrderStatus::Shipped, OrderStatus::Delivered); // 2500 -> 12*0.5
-        $this->assertEquals(6.00, $referrer->fresh()->wallet_balance);
+        $order = $this->advance($this->order($customer, 100, 25), OrderStatus::Confirmed, OrderStatus::Shipped, OrderStatus::Delivered); // 2500 -> 12*1
+        $this->assertEquals(12.00, $referrer->fresh()->wallet_balance);
 
         app(WalletService::class)->creditReferral($order);
-        $this->assertEquals(6.00, $referrer->fresh()->wallet_balance);
+        $this->assertEquals(12.00, $referrer->fresh()->wallet_balance);
         $this->assertDatabaseHas('wallet_transactions', ['user_id' => $referrer->id, 'order_id' => $order->id, 'type' => 'referral', 'source_user_id' => $customer->id]);
     }
 
@@ -152,6 +152,6 @@ class ReturnsReferralEditTest extends TestCase
         $customer = User::factory()->create();
         $order = $this->order($customer, 100, 2);
         $this->actingAs($customer)->get(route('orders.invoice', $order))->assertOk()->assertSee('ওজনের উপর');
-        $this->actingAs($customer)->getJson('/api/v1/wallet')->assertOk()->assertJsonPath('data.referral_reward', 0.5);
+        $this->actingAs($customer)->getJson('/api/v1/wallet')->assertOk()->assertJsonPath('data.referral_reward', 1);
     }
 }
