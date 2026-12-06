@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Paikarinin" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#800000</item>
+        <item name="android:windowBackground">#FBF7F5</item>
+    </style>
+</resources>
