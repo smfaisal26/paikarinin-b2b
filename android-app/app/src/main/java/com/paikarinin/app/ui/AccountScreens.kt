@@ -254,7 +254,7 @@ fun WalletScreen(onBack: () -> Unit) {
                     Text(money(v.balance), color = Color.White, style = MaterialTheme.typography.displaySmall)
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MiniStat("আপনার রেট", rate, Modifier.weight(1f))
-                        MiniStat("আপনার রেফার করা দোকান", "${v.referrals_count.bn()}টি", Modifier.weight(1f))
+                        MiniStat("আপনার রেফার", "${v.referrals_count.bn()}টি", Modifier.weight(1f))
                     }
                 }
                 if (v.referral_enabled) {
