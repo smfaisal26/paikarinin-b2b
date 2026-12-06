@@ -44,7 +44,7 @@
             <div class="card p-5">
                 <p class="text-sm text-gray-500">💰 রেফারেল ওয়ালেট</p>
                 <p class="mt-1 text-3xl font-bold text-brand-700">৳{{ number_format((float) $user->wallet_balance, 2) }}</p>
-                <p class="mt-3 text-sm text-gray-600">কেউ রেজিস্ট্রেশনের সময় আপনার মোবাইল নাম্বার (<strong>{{ \App\Support\Phone::local($user->phone) ?? $user->phone }}</strong>) রেফারেন্স হিসেবে দিলে, তার প্রতিটি ডেলিভারি হওয়া অর্ডারে প্রতি ৳{{ number_format((float) $settings['referral_per_amount']) }}-এ ৳{{ number_format((float) $settings['referral_reward'], 2) }} আপনার ওয়ালেটে জমা হবে।</p>
+                <p class="mt-3 text-sm text-gray-600">কেউ রেজিস্ট্রেশনের সময় আপনার মোবাইল নাম্বার (<strong>{{ \App\Support\Phone::local($user->phone) ?? $user->phone }}</strong>) রেফারেন্স হিসেবে দিলে, তার প্রতিটি ডেলিভারি হওয়া অর্ডারে {{ number_format((float) $settings['referral_reward'] / max(1, (float) $settings['referral_per_amount']) * 100, 2) }}% আপনার ওয়ালেটে জমা হবে।</p>
                 @if(\App\Support\Phone::local($user->phone))
                     <div class="mt-3 flex gap-2">
                         <input id="ref-link" class="input py-2 text-sm" readonly value="{{ route('register', ['ref' => \App\Support\Phone::local($user->phone)]) }}">
