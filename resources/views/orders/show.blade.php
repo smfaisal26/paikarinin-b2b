@@ -30,6 +30,10 @@
                 <p class="flex justify-between"><span>পরিশোধিত</span><span>৳{{ number_format($order->paid_amount, 2) }}</span></p>
                 <p class="flex justify-between font-semibold text-red-600"><span>বাকি</span><span>৳{{ number_format($order->due_amount, 2) }}</span></p>
                 <p class="pt-1 text-gray-500">পেমেন্ট: {{ $order->payment_method->label() }}</p>
+                @php($orderPoints = app(\App\Services\PointService::class)->pointsForOrder($order))
+                @if($orderPoints > 0 && $order->status !== \App\Enums\OrderStatus::Cancelled)
+                    <p class="text-brand-700">🎁 {{ $order->status === \App\Enums\OrderStatus::Delivered ? 'এই অর্ডারে পেয়েছেন' : 'ডেলিভারির পর পাবেন' }}: {{ number_format($orderPoints) }} পয়েন্ট</p>
+                @endif
             </div>
             <div class="card p-4 text-sm">
                 <p class="font-semibold">ডেলিভারি</p>

@@ -24,6 +24,11 @@ class Settings
         'site_email' => '',
         'site_address' => '',
         'currency_symbol' => '৳',
+        'points_enabled' => true,
+        'points_per_amount' => 100,
+        'fb_pixel_id' => '',
+        'fb_test_event_code' => '',
+        'fb_graph_version' => 'v26.0',
         'product_units' => ['পিস', 'লিটার', 'গ্রাম', 'কেজি'],
         'customer_approval_required' => false,
         'guest_price_message' => 'পাইকারি দাম দেখতে লগইন করুন',
@@ -43,10 +48,12 @@ class Settings
         'steadfast_secret_key' => '',
         'steadfast_webhook_token' => '',
         'steadfast_auto_cod_payment' => true,
+        // Facebook Conversions API (server-side events)
+        'fb_capi_token' => '',
     ];
 
     /** Stored encrypted at rest and never written to the activity log. */
-    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token'];
+    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token'];
 
     public static function all(): array
     {

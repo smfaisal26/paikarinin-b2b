@@ -101,6 +101,7 @@ class CustomerResource extends Resource
                     ->sum(['orders' => fn ($q) => $q->where('status', '!=', 'cancelled')], 'due_amount')
                     ->color(fn ($state) => $state > 0 ? 'danger' : null),
                 TextColumn::make('credit_limit')->label('ক্রেডিট লিমিট')->money('BDT')->toggleable(),
+                TextColumn::make('points_balance')->label('পয়েন্ট')->sortable()->toggleable(),
                 IconColumn::make('email_verified_at')->label('ভেরিফাইড')->boolean()->getStateUsing(fn (User $r) => $r->hasVerifiedEmail()),
                 IconColumn::make('approved_at')->label('অনুমোদিত')->boolean()->getStateUsing(fn (User $r) => $r->approved_at !== null)->toggleable(),
                 IconColumn::make('is_active')->label('সক্রিয়')->boolean(),
@@ -122,6 +123,23 @@ class CustomerResource extends Resource
                     Action::make('approve')->label('অনুমোদন দিন')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                         ->visible(fn (User $r) => $r->approved_at === null)
                         ->action(fn (User $r) => $r->forceFill(['approved_at' => now()])->save()),
+                    Action::make('adjustPoints')->label('পয়েন্ট যোগ/কমান')->icon(Heroicon::OutlinedStar)
+                        ->visible(fn () => auth()->user()?->isAdmin())
+                        ->modalDescription(fn (User $r) => "বর্তমান পয়েন্ট: {$r->points_balance}")
+                        ->schema([
+                            \Filament\Forms\Components\TextInput::make('points')->label('পয়েন্ট (কমাতে মাইনাস দিন, যেমন -২০)')
+                                ->numeric()->integer()->required()->notIn([0]),
+                            \Filament\Forms\Components\TextInput::make('note')->label('কারণ')->required()->maxLength(200),
+                        ])
+                        ->action(function (User $record, array $data, Action $action) {
+                            try {
+                                app(\App\Services\PointService::class)->adjust($record, (int) $data['points'], $data['note']);
+                            } catch (\Illuminate\Validation\ValidationException $e) {
+                                \Filament\Notifications\Notification::make()->title('করা যায়নি')->body(collect($e->errors())->flatten()->implode("\n"))->danger()->send();
+                                $action->halt();
+                            }
+                        })
+                        ->successNotificationTitle('পয়েন্ট আপডেট হয়েছে'),
                     Action::make('verifyEmail')->label('ইমেইল ম্যানুয়ালি ভেরিফাই')->icon(Heroicon::OutlinedEnvelope)
                         ->visible(fn (User $r) => ! $r->hasVerifiedEmail())->requiresConfirmation()
                         ->action(fn (User $r) => $r->markEmailAsVerified()),

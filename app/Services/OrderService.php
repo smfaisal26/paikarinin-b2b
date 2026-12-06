@@ -195,6 +195,10 @@ class OrderService
             }
             $order->save();
 
+            if ($to === OrderStatus::Delivered) {
+                app(PointService::class)->awardForOrder($order);
+            }
+
             if ($to === OrderStatus::Cancelled) {
                 foreach ($order->items as $item) {
                     if ($item->product && $item->product->track_stock) {

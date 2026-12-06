@@ -78,6 +78,23 @@ class ManageSettings extends Page
                 TextInput::make('low_stock_threshold')->label('কম স্টক সতর্কতা (পরিমাণ)')->numeric()->integer()->minValue(0)->required(),
                 Textarea::make('invoice_note')->label('ইনভয়েসের নিচের লেখা')->rows(2)->columnSpanFull(),
             ]),
+            Section::make('পয়েন্ট ও গিফট')->columns(2)->schema([
+                Toggle::make('points_enabled')->label('পয়েন্ট সিস্টেম চালু')->columnSpanFull(),
+                TextInput::make('points_per_amount')->label('কত টাকার কেনাকাটায় ১ পয়েন্ট')->prefix('৳')
+                    ->numeric()->integer()->minValue(1)->required()
+                    ->helperText('অর্ডার "ডেলিভারি সম্পন্ন" হলে পণ্যের দামের (ডেলিভারি চার্জ বাদে) উপর পয়েন্ট যোগ হয়।'),
+            ]),
+            Section::make('Facebook Pixel')->columns(2)
+                ->description('Events Manager থেকে Pixel ID আর Conversions API-র Access Token বসান। টোকেন এনক্রিপ্ট করে সেভ হয়, আর দেখানো হয় না।')
+                ->schema([
+                    TextInput::make('fb_pixel_id')->label('Pixel ID')->regex('/^\d{6,20}$/')
+                        ->validationMessages(['regex' => 'Pixel ID শুধু সংখ্যা হবে।'])->autocomplete('off'),
+                    TextInput::make('fb_capi_token')->label('Access Token (Conversions API)')->password()->revealable()
+                        ->autocomplete('new-password')
+                        ->placeholder(fn () => filled(Settings::get('fb_capi_token')) ? '•••••• সেভ করা আছে (বদলাতে নতুন দিন)' : 'Access Token দিন'),
+                    TextInput::make('fb_test_event_code')->label('Test Event Code (ঐচ্ছিক)')
+                        ->helperText('শুধু Events Manager-এ টেস্ট করার সময় দিন, পরে খালি করে দিন।'),
+                ]),
             Section::make('কুরিয়ার: Steadfast')->columns(2)
                 ->description('Steadfast মার্চেন্ট প্যানেল › API থেকে API Key ও Secret Key কপি করে এখানে বসান। কী-গুলো এনক্রিপ্ট করে সেভ হয় এবং আর দেখানো হয় না।')
                 ->schema([

@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('Hind Siliguri')
             ->sidebarCollapsibleOnDesktop()
-            ->navigationGroups(['অর্ডার', 'ক্যাটালগ', 'কাস্টমার', 'সেটিংস'])
+            ->navigationGroups(['অর্ডার', 'ক্যাটালগ', 'কাস্টমার', 'পয়েন্ট', 'সেটিংস'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

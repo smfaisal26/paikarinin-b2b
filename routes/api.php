@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\RewardController;
 use App\Http\Controllers\Webhooks\SteadfastWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,13 @@ Route::prefix('v1')->group(function () {
         Route::get('orders', [OrderController::class, 'index']);
         Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:20,1');
         Route::get('orders/{order}', [OrderController::class, 'show']);
+        Route::post('rewards/{reward}/claim', [RewardController::class, 'claim'])->middleware('throttle:10,1');
+    });
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('points', [RewardController::class, 'points']);
+        Route::get('rewards', [RewardController::class, 'index']);
+        Route::get('reward-claims', [RewardController::class, 'claims']);
     });
 
     Route::get('settings', [CatalogController::class, 'settings']);

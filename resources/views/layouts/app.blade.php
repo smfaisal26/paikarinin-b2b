@@ -14,6 +14,8 @@
     <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
     <meta name="theme-color" content="#800000">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-facebook-pixel />
+    @stack('pixel')
 </head>
 <body class="flex min-h-screen flex-col bg-gray-50 text-gray-900 antialiased">
     <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
@@ -35,6 +37,9 @@
                     @endif
 <a href="{{ route('cart.index') }}" class="relative px-3 py-2 font-medium hover:text-brand-700">🛒 কার্ট @if($n = count(session('cart', [])))<span class="ml-1 rounded-full bg-accent-500 px-1.5 text-xs text-white">{{ $n }}</span>@endif</a>
                     <a href="{{ route('orders.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">আমার অর্ডার</a>
+                    @if(auth()->user()->isCustomer())
+                        <a href="{{ route('rewards.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">🎁 গিফট <span class="text-sm text-brand-700">({{ number_format(auth()->user()->points_balance) }})</span></a>
+                    @endif
                     <a href="{{ route('account.edit') }}" class="px-3 py-2 font-medium hover:text-brand-700">অ্যাকাউন্ট</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn-outline py-2">লগআউট</button></form>
                 @else
@@ -60,6 +65,9 @@
                     @endif
                     <a href="{{ route('cart.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🛒 কার্ট ({{ count(session('cart', [])) }})</a>
                     <a href="{{ route('orders.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অর্ডার</a>
+                    @if(auth()->user()->isCustomer())
+                        <a href="{{ route('rewards.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🎁 গিফট ও পয়েন্ট ({{ number_format(auth()->user()->points_balance) }})</a>
+                    @endif
                     <a href="{{ route('account.edit') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অ্যাকাউন্ট</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="w-full rounded-lg px-3 py-2 text-left hover:bg-gray-100">লগআউট</button></form>
                 @else

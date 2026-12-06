@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
 use App\Models\Product;
+use App\Services\FacebookConversions;
 use App\Services\OrderService;
 use App\Services\PricingService;
 use Illuminate\Http\RedirectResponse;
@@ -58,6 +59,9 @@ class CartController extends Controller
         $cart = $this->cart($request);
         $cart[$product->id] = ($cart[$product->id] ?? 0) + $qty;
         $request->session()->put('cart', $cart);
+        app(FacebookConversions::class)->queueBrowser('AddToCart', [
+            'content_ids' => [$product->sku], 'content_type' => 'product', 'content_name' => $product->name,
+        ]);
 
         return redirect()->route('cart.index')->with('status', "{$product->name} কার্টে যোগ হয়েছে।");
     }
@@ -86,6 +90,8 @@ class CartController extends Controller
         if (! $lines) {
             return redirect()->route('cart.index');
         }
+
+        app(FacebookConversions::class)->queueBrowser('InitiateCheckout', ['num_items' => count($lines)], now: true);
 
         return view('store.checkout', [
             'lines' => $lines,
@@ -120,6 +126,12 @@ class CartController extends Controller
         );
 
         $request->session()->forget('cart');
+        $order->loadMissing('items');
+        app(FacebookConversions::class)->track('Purchase', [
+            'value' => (float) $order->total, 'currency' => 'BDT', 'content_type' => 'product',
+            'content_ids' => $order->items->pluck('sku')->filter()->values()->all(),
+            'num_items' => (int) $order->items->sum('quantity'),
+        ], 'order-'.$order->order_number, $request->user(), $request);
 
         return redirect()->route('orders.show', $order)->with('status', "অর্ডার {$order->order_number} সফলভাবে হয়েছে! শীঘ্রই আমরা যোগাযোগ করব।");
     }

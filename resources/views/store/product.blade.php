@@ -8,12 +8,29 @@
     </nav>
 
     <div class="grid gap-6 md:grid-cols-2">
-        <div class="card aspect-square overflow-hidden">
-            @if($product->imageUrl())
-                <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" class="h-full w-full object-cover">
-            @else
-                <div class="flex h-full items-center justify-center text-7xl text-gray-300">📦</div>
+        @php($images = $product->imageUrls())
+        <div>
+            <div class="card aspect-square overflow-hidden">
+                @if($images)
+                    <img src="{{ $images[0] }}" alt="{{ $product->name }}" class="h-full w-full object-cover" data-main-image>
+                @else
+                    <div class="flex h-full items-center justify-center text-7xl text-gray-300">📦</div>
+                @endif
+            </div>
+            @if(count($images) > 1)
+                <div class="mt-3 flex gap-2 overflow-x-auto pb-1">
+                    @foreach($images as $i => $url)
+                        <button type="button" data-thumb="{{ $url }}" class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 {{ $i === 0 ? 'border-brand-600' : 'border-transparent' }}" aria-label="ছবি {{ $i + 1 }}">
+                            <img src="{{ $url }}" alt="" class="h-full w-full object-cover" loading="lazy">
+                        </button>
+                    @endforeach
+                </div>
             @endif
+            @auth
+                @if($images)
+                    <a href="{{ route('products.images', $product) }}" class="btn-outline mt-3 w-full">⬇️ সব ছবি ডাউনলোড ({{ count($images) }}টি)</a>
+                @endif
+            @endauth
         </div>
 
         <div>
@@ -74,8 +91,22 @@
 
     @if($product->description)
         <section class="card mt-6 p-5">
-            <h2 class="mb-2 text-lg font-bold">বিস্তারিত</h2>
-            <div class="prose max-w-none text-gray-700">{!! nl2br(e($product->description)) !!}</div>
+            <div class="mb-2 flex items-center justify-between gap-3">
+                <h2 class="text-lg font-bold">বিস্তারিত</h2>
+                @auth
+                    <button type="button" class="btn-outline px-3 py-1.5 text-sm" data-copy-target="product-description" data-copied-label="✔ কপি হয়েছে">📋 কপি করুন</button>
+                @endauth
+            </div>
+            <div id="product-description" class="prose max-w-none text-gray-700">{!! nl2br(e($product->description)) !!}</div>
         </section>
     @endif
+
+    @php($fbView = array_filter([
+        'content_ids' => [$product->sku], 'content_type' => 'product', 'content_name' => $product->name,
+        'value' => $quote['price_visible'] ? (float) $quote['unit_price'] : null,
+        'currency' => $quote['price_visible'] ? 'BDT' : null,
+    ], fn ($v) => $v !== null))
+    @push('pixel')
+        <script>window.fbq && fbq('track', 'ViewContent', {!! json_encode($fbView, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!});</script>
+    @endpush
 </x-app-layout>

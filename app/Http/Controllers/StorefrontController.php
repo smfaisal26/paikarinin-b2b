@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Services\PricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StorefrontController extends Controller
@@ -50,6 +52,30 @@ class StorefrontController extends Controller
             'product' => $product,
             'quote' => $pricing->quote($product, auth()->user()),
         ]);
+    }
+
+    /** Logged-in users can download all product photos (one file, or a zip). */
+    public function images(Product $product)
+    {
+        abort_unless($product->is_active, 404);
+        $paths = $product->imagePaths();
+        abort_if($paths === [], 404, 'এই পণ্যের কোনো ছবি নেই।');
+
+        $disk = Storage::disk('public');
+        $base = Str::slug($product->sku ?: $product->slug) ?: 'product';
+        if (count($paths) === 1) {
+            return response()->download($disk->path($paths[0]), $base.'.'.pathinfo($paths[0], PATHINFO_EXTENSION));
+        }
+
+        $zipPath = tempnam(sys_get_temp_dir(), 'pkimg');
+        $zip = new \ZipArchive;
+        abort_unless($zip->open($zipPath, \ZipArchive::OVERWRITE) === true, 500);
+        foreach ($paths as $i => $path) {
+            $zip->addFile($disk->path($path), sprintf('%s-%02d.%s', $base, $i + 1, pathinfo($path, PATHINFO_EXTENSION)));
+        }
+        $zip->close();
+
+        return response()->download($zipPath, $base.'-images.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
 
     public function quote(Request $request, Product $product, PricingService $pricing): JsonResponse

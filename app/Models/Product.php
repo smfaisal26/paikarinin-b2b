@@ -95,4 +95,19 @@ class Product extends Model
     {
         return $this->image ? Storage::disk('public')->url($this->image) : null;
     }
+
+    /** Main image first, then gallery; only files that exist on the public disk. */
+    public function imagePaths(): array
+    {
+        return collect([$this->image, ...((array) $this->gallery)])
+            ->filter(fn ($p) => is_string($p) && $p !== '')
+            ->unique()
+            ->filter(fn ($p) => Storage::disk('public')->exists($p))
+            ->values()->all();
+    }
+
+    public function imageUrls(): array
+    {
+        return array_map(fn ($p) => Storage::disk('public')->url($p), $this->imagePaths());
+    }
 }

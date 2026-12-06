@@ -34,6 +34,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'email_verified_at' => 'datetime',
             'approved_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'points_balance' => 'integer',
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',

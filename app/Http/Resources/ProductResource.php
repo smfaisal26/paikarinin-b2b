@@ -23,6 +23,7 @@ class ProductResource extends JsonResource
             'short_description' => $this->short_description,
             'description' => $this->when($detail, $this->description),
             'image' => $this->imageUrl(),
+            'images' => $this->when($detail, fn () => $this->imageUrls()),
             'gallery' => $this->when($detail, fn () => collect($this->gallery ?? [])->map(fn ($p) => Storage::disk('public')->url($p))),
             'in_stock' => $this->inStock(),
             'category' => new CategoryResource($this->whenLoaded('category')),

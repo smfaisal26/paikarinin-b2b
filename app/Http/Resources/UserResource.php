@@ -13,6 +13,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'points_balance' => (int) $this->points_balance,
             'phone' => $this->phone,
             'business_name' => $this->business_name,
             'address' => $this->address,
