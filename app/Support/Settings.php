@@ -24,6 +24,7 @@ class Settings
         'site_email' => '',
         'site_address' => '',
         'currency_symbol' => '৳',
+        'product_units' => ['পিস', 'লিটার', 'গ্রাম', 'কেজি'],
         'customer_approval_required' => false,
         'guest_price_message' => 'পাইকারি দাম দেখতে লগইন করুন',
         'unverified_price_message' => 'দাম দেখতে আপনার ইমেইল ভেরিফাই করুন',

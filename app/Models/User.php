@@ -73,6 +73,17 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->role === Role::Staff;
     }
 
+    /** Customers who can't see prices yet: email not verified, or awaiting admin approval when that is on. */
+    public function scopePendingCustomers(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        return $q->where('role', Role::Customer)->where('is_active', true)->where(function ($q) {
+            $q->whereNull('email_verified_at');
+            if (Settings::get('customer_approval_required', false)) {
+                $q->orWhereNull('approved_at');
+            }
+        });
+    }
+
     public function isCustomer(): bool
     {
         return $this->role === Role::Customer;

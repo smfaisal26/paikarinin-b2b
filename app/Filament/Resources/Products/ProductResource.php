@@ -49,6 +49,17 @@ class ProductResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /** Units from admin settings, keeping a product's existing unit selectable. */
+    public static function unitOptions(?string $current = null): array
+    {
+        $units = array_values(array_filter((array) Settings::get('product_units', [])));
+        if ($current !== null && $current !== '' && ! in_array($current, $units, true)) {
+            $units[] = $current;
+        }
+
+        return array_combine($units, $units);
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
@@ -57,7 +68,10 @@ class ProductResource extends Resource
                 TextInput::make('sku')->label('SKU')->required()->unique(ignoreRecord: true)->maxLength(100),
                 TextInput::make('slug')->label('Slug (খালি রাখলে অটো)')->unique(ignoreRecord: true)->maxLength(255),
                 Select::make('category_id')->label('ক্যাটাগরি')->relationship('category', 'name')->searchable()->preload(),
-                TextInput::make('unit')->label('একক')->default('পিস')->required()->datalist(['পিস', 'ডজন', 'কেজি', 'বক্স', 'কার্টন', 'গজ', 'লিটার']),
+                Select::make('unit')->label('একক')->required()->native(false)
+                    ->options(fn (?Product $record): array => self::unitOptions($record?->unit))
+                    ->default(fn (): ?string => array_values((array) Settings::get('product_units'))[0] ?? 'পিস')
+                    ->helperText('একক যোগ বা বদলাতে: সেটিংস › পণ্যের একক'),
                 Textarea::make('short_description')->label('সংক্ষিপ্ত বিবরণ')->rows(2)->columnSpanFull(),
                 Textarea::make('description')->label('বিস্তারিত')->rows(6)->columnSpanFull(),
             ]),

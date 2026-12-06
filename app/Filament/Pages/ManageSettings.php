@@ -9,6 +9,7 @@ use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -53,9 +54,13 @@ class ManageSettings extends Page
             Section::make('সাধারণ')->columns(2)->schema([
                 TextInput::make('site_name')->label('সাইটের নাম')->required(),
                 TextInput::make('currency_symbol')->label('মুদ্রা চিহ্ন')->required()->maxLength(5),
-                TextInput::make('site_phone')->label('ফোন'),
-                TextInput::make('site_email')->label('ইমেইল')->email(),
+                TextInput::make('site_phone')->label('ওয়েবসাইটে দেখানোর ফোন'),
+                TextInput::make('site_email')->label('ওয়েবসাইটে দেখানোর ইমেইল')->email()
+                    ->autocomplete('off')
+                    ->helperText('কাস্টমাররা এই ইমেইল দেখবে (ফুটার, ইনভয়েস)। অ্যাডমিন লগইনের ইমেইল এখানে দেবেন না।'),
                 TextInput::make('site_address')->label('ঠিকানা')->columnSpanFull(),
+                TagsInput::make('product_units')->label('পণ্যের একক')->columnSpanFull()->required()
+                    ->helperText('নতুন একক লিখে Enter চাপুন। পণ্য যোগ করার সময় এখান থেকে বেছে নেওয়া যাবে।'),
             ]),
             Section::make('দাম দেখার নিয়ম')->schema([
                 Toggle::make('customer_approval_required')->label('ইমেইল ভেরিফাইয়ের পর অ্যাডমিন অনুমোদনও লাগবে')

@@ -111,6 +111,8 @@ class CustomerResource extends Resource
                 TernaryFilter::make('email_verified_at')->label('ইমেইল ভেরিফাইড')->nullable(),
                 TernaryFilter::make('approved_at')->label('অনুমোদিত')->nullable(),
                 TernaryFilter::make('is_active')->label('সক্রিয়'),
+                Filter::make('pending')->label('অপেক্ষমাণ (ভেরিফাই/অনুমোদন বাকি)')
+                    ->query(fn (Builder $query) => $query->pendingCustomers()),
                 Filter::make('has_due')->label('বাকি আছে')
                     ->query(fn (Builder $q) => $q->whereHas('orders', fn ($o) => $o->where('status', '!=', 'cancelled')->where('due_amount', '>', 0))),
             ])
