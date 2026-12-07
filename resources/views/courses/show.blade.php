@@ -32,7 +32,7 @@
 
                 <div class="mt-4">
                     @guest
-                        <a href="{{ route('login') }}" class="btn-primary w-full">ভর্তি হতে লগইন করুন</a>
+                        <a href="{{ route('login') }}" class="btn-primary w-full">এনরোল করতে লগিন করুন</a>
                         <p class="mt-2 text-center text-sm">অ্যাকাউন্ট নেই? <a href="{{ route('register') }}" class="font-semibold text-brand-700">রেজিস্টার করুন</a></p>
                     @else
                         @if($enrollment)
@@ -44,7 +44,7 @@
                         @elseif(! auth()->user()->isCustomer())
                             <p class="text-sm text-gray-500">শুধু কাস্টমার অ্যাকাউন্ট দিয়ে ভর্তি হওয়া যায়।</p>
                         @elseif(! auth()->user()->hasVerifiedEmail())
-                            <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">ভর্তি হতে আগে ইমেইল ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a></p>
+                            <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">এনরোল করতে আগে ইমেইল ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a></p>
                         @elseif($course->isFree())
                             <form method="POST" action="{{ route('courses.enroll', $course) }}">@csrf<button class="btn-primary w-full">ফ্রি ভর্তি হন</button></form>
                         @else
