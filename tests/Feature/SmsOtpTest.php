@@ -158,4 +158,13 @@ class SmsOtpTest extends TestCase
         Livewire::test(ManageSettings::class)->callAction('testSms', ['phone' => '01711111111'])->assertNotified('SMS পাঠানো হয়েছে ✔');
         $this->assertStringContainsString('8801711111111', end($this->sent)->url());
     }
+
+    public function test_settings_reject_url_without_placeholders(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Livewire::test(ManageSettings::class)
+            ->set('data.sms_api_url', 'https://sms.example.test/api?contacts=(CONTACT NUMBER)&msg=(MESSAGE)')
+            ->call('save')->assertHasErrors(['data.sms_api_url']);
+    }
 }

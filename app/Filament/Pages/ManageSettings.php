@@ -71,6 +71,11 @@ class ManageSettings extends Page
                     Radio::make('verification_method')->label('ভেরিফিকেশন পদ্ধতি')->columnSpanFull()->inline()->required()
                         ->options(['email' => 'ইমেইলে লিংক', 'sms' => 'মোবাইলে OTP (SMS)']),
                     TextInput::make('sms_api_url')->label('SMS API URL')->columnSpanFull()->maxLength(1000)
+                        ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                            if (filled($value) && (! str_contains($value, '{number}') || ! str_contains($value, '{message}'))) {
+                                $fail('লিংকে নাম্বারের জায়গায় {number} আর মেসেজের জায়গায় {message} লিখতে হবে (যেমন (CONTACT NUMBER) মুছে {number})।');
+                            }
+                        })
                         ->placeholder('https://example.com/api/smsapi?api_key={api_key}&senderid={sender_id}&number={number}&message={message}')
                         ->helperText('SMS কোম্পানির দেওয়া লিংকটা বসান। নাম্বার, মেসেজ, API Key আর Sender ID-এর জায়গায় লিখুন {number}, {message}, {api_key}, {sender_id}।'),
                     TextInput::make('sms_api_key')->label('API Key')->password()->revealable()->autocomplete('new-password')
