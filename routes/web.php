@@ -7,6 +7,8 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\VendorRegisterController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CourseController;
+use App\Http\Controllers\LearnController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\RewardController;
@@ -19,6 +21,12 @@ Route::get('/account/delete', [PageController::class, 'deleteAccount'])->name('a
 Route::delete('/account/delete', [PageController::class, 'destroyAccount'])->middleware(['auth', 'throttle:6,1'])->name('account.destroy');
 Route::get('/products', [StorefrontController::class, 'products'])->name('products.index');
 Route::get('/products/{product}', [StorefrontController::class, 'show'])->name('products.show');
+Route::get('/skill', [CourseController::class, 'index'])->name('courses.index');
+Route::get('/skill/{course}', [CourseController::class, 'show'])->name('courses.show');
+// Old links keep working.
+Route::permanentRedirect('/courses', '/skill');
+Route::get('/courses/{course}', fn (string $course) => redirect('/skill/'.rawurlencode($course), 301));
+Route::get('/certificate/{code}', [CourseController::class, 'certificate'])->name('certificates.show');
 Route::get('/products/{product}/quote/{variant?}', [StorefrontController::class, 'quote'])->name('products.quote')->middleware('throttle:60,1');
 
 Route::middleware('guest')->group(function () {
@@ -57,6 +65,18 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/rewards', [RewardController::class, 'index'])->name('rewards.index');
     Route::post('/rewards/{reward}/claim', [RewardController::class, 'claim'])->middleware(['verified', 'throttle:10,1'])->name('rewards.claim');
+
+    Route::post('/skill/{course}/enroll', [CourseController::class, 'enroll'])->middleware(['verified', 'throttle:10,1'])->name('courses.enroll');
+    Route::get('/partner', [LearnController::class, 'partner'])->name('partner.index');
+    Route::prefix('my-courses')->name('learn.')->group(function () {
+        Route::get('/', [LearnController::class, 'index'])->name('index');
+        Route::get('/{enrollment}', [LearnController::class, 'course'])->name('course');
+        Route::get('/{enrollment}/day/{day}', [LearnController::class, 'day'])->name('day');
+        Route::post('/{enrollment}/lessons/{lesson}/progress', [LearnController::class, 'progress'])->middleware('throttle:60,1')->name('progress');
+        Route::post('/{enrollment}/day/{day}/quiz', [LearnController::class, 'quiz'])->middleware('throttle:20,1')->name('quiz');
+        Route::post('/{enrollment}/day/{day}/assignment', [LearnController::class, 'assignment'])->middleware('throttle:10,1')->name('assignment');
+        Route::get('/{enrollment}/files/{file}', [LearnController::class, 'file'])->name('file');
+    });
 
     Route::get('/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');
