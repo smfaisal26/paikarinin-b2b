@@ -21,8 +21,11 @@ Route::get('/account/delete', [PageController::class, 'deleteAccount'])->name('a
 Route::delete('/account/delete', [PageController::class, 'destroyAccount'])->middleware(['auth', 'throttle:6,1'])->name('account.destroy');
 Route::get('/products', [StorefrontController::class, 'products'])->name('products.index');
 Route::get('/products/{product}', [StorefrontController::class, 'show'])->name('products.show');
-Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
-Route::get('/courses/{course}', [CourseController::class, 'show'])->name('courses.show');
+Route::get('/skill', [CourseController::class, 'index'])->name('courses.index');
+Route::get('/skill/{course}', [CourseController::class, 'show'])->name('courses.show');
+// Old links keep working.
+Route::permanentRedirect('/courses', '/skill');
+Route::get('/courses/{course}', fn (string $course) => redirect('/skill/'.rawurlencode($course), 301));
 Route::get('/certificate/{code}', [CourseController::class, 'certificate'])->name('certificates.show');
 Route::get('/products/{product}/quote/{variant?}', [StorefrontController::class, 'quote'])->name('products.quote')->middleware('throttle:60,1');
 
@@ -63,7 +66,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/rewards', [RewardController::class, 'index'])->name('rewards.index');
     Route::post('/rewards/{reward}/claim', [RewardController::class, 'claim'])->middleware(['verified', 'throttle:10,1'])->name('rewards.claim');
 
-    Route::post('/courses/{course}/enroll', [CourseController::class, 'enroll'])->middleware(['verified', 'throttle:10,1'])->name('courses.enroll');
+    Route::post('/skill/{course}/enroll', [CourseController::class, 'enroll'])->middleware(['verified', 'throttle:10,1'])->name('courses.enroll');
     Route::get('/partner', [LearnController::class, 'partner'])->name('partner.index');
     Route::prefix('my-courses')->name('learn.')->group(function () {
         Route::get('/', [LearnController::class, 'index'])->name('index');
