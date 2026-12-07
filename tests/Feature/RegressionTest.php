@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Models\Product;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\Courier\SteadfastService;
 use App\Services\OrderService;
 use App\Support\Settings;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -150,5 +152,34 @@ class RegressionTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->get("/admin/orders/{$order->order_number}")
             ->assertOk()->assertSee('৳494.00')->assertSee('৳123.50');
+    }
+
+    public function test_admin_delete_customer_action(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $plain = User::factory()->create(['name' => 'Plain Karim']);
+        $buyer = User::factory()->create(['name' => 'Buyer Rahim', 'phone' => '01755555555']);
+        $order = app(OrderService::class)->place($buyer, [['product_id' => Product::factory()->create()->id, 'quantity' => 1]], $this->ship, PaymentMethod::Cod);
+
+        Livewire::test(ListCustomers::class)
+            ->assertTableActionVisible('deleteCustomer', $plain)
+            ->callTableAction('deleteCustomer', $plain)
+            ->callTableAction('deleteCustomer', $buyer);
+
+        $this->assertNull(User::find($plain->id));
+        $buyer->refresh();
+        $this->assertNotNull($buyer->account_deleted_at);
+        $this->assertFalse($buyer->is_active);
+        $this->assertNull($buyer->phone);
+        $this->assertStringNotContainsString('Rahim', $buyer->name);
+        $this->assertTrue($order->fresh()->exists);
+
+        // staff cannot
+        $this->actingAs(User::factory()->staff()->create());
+        Livewire::test(ListCustomers::class)
+            ->assertTableActionHidden('deleteCustomer', User::factory()->create());
     }
 }
