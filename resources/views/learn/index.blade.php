@@ -1,6 +1,6 @@
-<x-app-layout title="আমার কোর্স">
+<x-app-layout title="আমার স্কিল">
     @include('learn._tabs')
-    <h1 class="mb-4 text-2xl font-bold">🎓 আমার কোর্স</h1>
+    <h1 class="mb-4 text-2xl font-bold">🎓 আমার স্কিল</h1>
 
     @if($notices->isNotEmpty())
         <section class="mb-6">

@@ -65,7 +65,7 @@
                 @if($settings['courses_enabled'] ?? true)
                     <a href="{{ route('courses.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">📚 লার্নিং অ্যান্ড আর্নিং</a>
                     @if(auth()->check() && auth()->user()->isCustomer())
-                        <a href="{{ route('learn.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🎓 আমার কোর্স</a>
+                        <a href="{{ route('learn.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🎓 আমার স্কিল</a>
                         <a href="{{ route('partner.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🤝 পার্টনার</a>
                     @endif
                 @endif

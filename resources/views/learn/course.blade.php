@@ -2,7 +2,7 @@
     @include('learn._tabs')
     <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-            <a href="{{ route('learn.index') }}" class="text-sm text-gray-500 hover:text-brand-700">← আমার কোর্স</a>
+            <a href="{{ route('learn.index') }}" class="text-sm text-gray-500 hover:text-brand-700">← আমার স্কিল</a>
             <h1 class="text-2xl font-bold">{{ $course->title }}</h1>
             <p class="text-sm text-gray-600">
                 @if($enrollment->expires_at) মেয়াদ শেষ: {{ $enrollment->expires_at->format('d M Y') }} @else মেয়াদ: আজীবন @endif
