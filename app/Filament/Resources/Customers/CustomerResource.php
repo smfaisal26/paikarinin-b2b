@@ -116,6 +116,7 @@ class CustomerResource extends Resource
                 TextColumn::make('credit_limit')->label('ক্রেডিট লিমিট')->money('BDT')->toggleable(),
                 TextColumn::make('points_balance')->label('পয়েন্ট')->sortable()->toggleable(),
                 TextColumn::make('wallet_balance')->label('ওয়ালেট')->money('BDT')->sortable()->toggleable(),
+                IconColumn::make('partner_since')->label('পার্টনার')->boolean()->getStateUsing(fn (User $r) => $r->isPartner())->toggleable(),
                 TextColumn::make('referrer.name')->label('রেফারার')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('email_verified_at')->label('ভেরিফাইড')->boolean()->getStateUsing(fn (User $r) => $r->hasVerifiedEmail()),
                 IconColumn::make('approved_at')->label('অনুমোদিত')->boolean()->getStateUsing(fn (User $r) => $r->approved_at !== null)->toggleable(),
@@ -127,6 +128,7 @@ class CustomerResource extends Resource
                 TernaryFilter::make('email_verified_at')->label('ইমেইল ভেরিফাইড')->nullable(),
                 TernaryFilter::make('approved_at')->label('অনুমোদিত')->nullable(),
                 TernaryFilter::make('is_active')->label('সক্রিয়'),
+                TernaryFilter::make('partner_since')->label('পার্টনার')->nullable(),
                 Filter::make('pending')->label('অপেক্ষমাণ (ভেরিফাই/অনুমোদন বাকি)')
                     ->query(fn (Builder $query) => $query->pendingCustomers()),
                 Filter::make('has_due')->label('বাকি আছে')
@@ -135,6 +137,12 @@ class CustomerResource extends Resource
             ->recordActions([
                 EditAction::make(),
                 ActionGroup::make([
+                    Action::make('togglePartner')
+                        ->label(fn (User $r) => $r->isPartner() ? 'পার্টনার থেকে বাদ দিন' : 'পার্টনার করুন')
+                        ->icon(Heroicon::OutlinedUserGroup)->color(fn (User $r) => $r->isPartner() ? 'danger' : 'success')
+                        ->requiresConfirmation()
+                        ->modalDescription('পার্টনাররা অর্ডার ও কোর্স রেফারেলে ৩ ধাপে (A, B, C) কমিশন পায়; সাধারণ কাস্টমার শুধু ধাপ A।')
+                        ->action(fn (User $r) => $r->forceFill(['partner_since' => $r->isPartner() ? null : now()])->save()),
                     Action::make('approve')->label('অনুমোদন দিন')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                         ->visible(fn (User $r) => $r->approved_at === null)
                         ->action(fn (User $r) => $r->forceFill(['approved_at' => now()])->save()),

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogController;
+use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\RewardController;
 use App\Http\Controllers\Webhooks\SteadfastWebhookController;
@@ -36,6 +37,7 @@ Route::prefix('v1')->group(function () {
         Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:20,1');
         Route::get('orders/{order}', [OrderController::class, 'show']);
         Route::post('rewards/{reward}/claim', [RewardController::class, 'claim'])->middleware('throttle:10,1');
+        Route::post('courses/{course}/enroll', [CourseController::class, 'enroll'])->middleware('throttle:10,1');
     });
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -43,7 +45,17 @@ Route::prefix('v1')->group(function () {
         Route::get('wallet', [RewardController::class, 'wallet']);
         Route::get('rewards', [RewardController::class, 'index']);
         Route::get('reward-claims', [RewardController::class, 'claims']);
+        Route::get('partner', [CourseController::class, 'partner']);
+        Route::get('my-courses', [CourseController::class, 'mine']);
+        Route::get('my-courses/{enrollment}', [CourseController::class, 'showEnrollment']);
+        Route::get('my-courses/{enrollment}/days/{day}', [CourseController::class, 'day']);
+        Route::post('my-courses/{enrollment}/lessons/{lesson}/progress', [CourseController::class, 'progress'])->middleware('throttle:60,1');
+        Route::post('my-courses/{enrollment}/days/{day}/quiz', [CourseController::class, 'quiz'])->middleware('throttle:20,1');
+        Route::post('my-courses/{enrollment}/days/{day}/assignment', [CourseController::class, 'assignment'])->middleware('throttle:10,1');
     });
+
+    Route::get('courses', [CourseController::class, 'index']);
+    Route::get('courses/{course}', [CourseController::class, 'show']);
 
     Route::get('settings', [CatalogController::class, 'settings']);
     Route::get('categories', [CatalogController::class, 'categories']);

@@ -110,6 +110,17 @@ class ManageSettings extends Page
                     TextInput::make('referral_level_3')->label('ধাপ C: B-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
                         ->helperText('B আর C ধাপ কাস্টমারের অ্যাকাউন্টে দেখানো হয় না।'),
                 ]),
+            Section::make('কোর্স ও পার্টনার')->columns(3)
+                ->description('কোর্স ফি অনুমোদন হলে ফি-র এই % রেফারকারীদের ওয়ালেটে যায়। শুধু পার্টনাররা (কোর্সে ভর্তি) ধাপ B ও C পায়, অর্ডার ও কোর্স দুটোতেই; সাধারণ কাস্টমার শুধু ধাপ A।')
+                ->schema([
+                    Toggle::make('courses_enabled')->label('কোর্স সিস্টেম চালু')->columnSpanFull(),
+                    TextInput::make('course_referral_level_1')->label('কোর্স ফি: ধাপ A')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('course_referral_level_2')->label('কোর্স ফি: ধাপ B (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('course_referral_level_3')->label('কোর্স ফি: ধাপ C (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('course_complete_percent')->label('ভিডিও কত % দেখলে সম্পন্ন')->suffix('%')->numeric()->integer()->minValue(1)->maxValue(100)->required(),
+                    Textarea::make('course_payment_numbers')->label('পেমেন্ট নম্বর (কোর্স পেজে দেখাবে)')->rows(3)->columnSpan(2),
+                    Textarea::make('course_payment_instructions')->label('পেমেন্টের নির্দেশনা')->rows(3)->columnSpanFull(),
+                ]),
             Section::make('ভেন্ডর')->columns(3)->schema([
                 TextInput::make('vendor_commission_default')->label('ডিফল্ট কমিশন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
                     ->helperText('ডেলিভারি হওয়া ভেন্ডর পণ্যের দাম থেকে এই % Paikarinin রাখবে। প্রতিটি ভেন্ডরের জন্য আলাদা % দেওয়া যায়।'),

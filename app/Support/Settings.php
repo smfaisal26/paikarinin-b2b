@@ -39,6 +39,14 @@ class Settings
         'sms_number_format' => '880',
         'sms_success_text' => '',
         'sms_otp_message' => 'আপনার Paikarinin ভেরিফিকেশন কোড: {code}। কোডটি ১০ মিনিট কার্যকর থাকবে, কাউকে বলবেন না।',
+        // Courses: share of the course fee paid to the student's upline (only partners get B and C)
+        'courses_enabled' => true,
+        'course_referral_level_1' => 10,
+        'course_referral_level_2' => 5,
+        'course_referral_level_3' => 5,
+        'course_complete_percent' => 90,
+        'course_payment_numbers' => "বিকাশ (পার্সোনাল): 01XXXXXXXXX\nনগদ (পার্সোনাল): 01XXXXXXXXX",
+        'course_payment_instructions' => 'উপরের যেকোনো নম্বরে কোর্স ফি "সেন্ড মানি" করুন, তারপর যে নম্বর থেকে পাঠিয়েছেন ও ট্রানজেকশন আইডি (TrxID) নিচে লিখুন। অ্যাডমিন যাচাই করলেই কোর্স চালু হবে।',
         'vendor_commission_default' => 10, // % kept by Paikarinin from vendor sales
         'invoice_shipping_note' => 'ডেলিভারি চার্জ পণ্যের ওজনের উপর পরিবর্তন হতে পারে।',
         'fb_pixel_id' => '',

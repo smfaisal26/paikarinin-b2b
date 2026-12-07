@@ -7,9 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WalletTransaction extends Model
 {
-    public const TYPES = ['referral' => 'রেফারেল কমিশন', 'adjusted' => 'অ্যাডমিন সমন্বয়/পরিশোধ'];
+    public const TYPES = [
+        'referral' => 'রেফারেল কমিশন',
+        'course_referral' => 'কোর্স রেফারেল কমিশন',
+        'course_reversal' => 'কোর্স বাতিল: কমিশন ফেরত',
+        'adjusted' => 'অ্যাডমিন সমন্বয়/পরিশোধ',
+    ];
 
-    protected $fillable = ['user_id', 'amount', 'type', 'order_id', 'source_user_id', 'level', 'note', 'created_by'];
+    protected $fillable = ['user_id', 'amount', 'type', 'order_id', 'course_enrollment_id', 'source_user_id', 'level', 'note', 'created_by'];
 
     protected function casts(): array
     {
@@ -24,6 +29,11 @@ class WalletTransaction extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function enrollment(): BelongsTo
+    {
+        return $this->belongsTo(CourseEnrollment::class, 'course_enrollment_id');
     }
 
     public function sourceUser(): BelongsTo

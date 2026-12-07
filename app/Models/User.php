@@ -28,7 +28,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'business_name', 'address', 'city',
-        'role', 'vendor_id', 'permissions', 'customer_group_id', 'referred_by', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
+        'role', 'vendor_id', 'permissions', 'customer_group_id', 'referred_by', 'partner_since', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -39,6 +39,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'account_deleted_at' => 'datetime',
+            'partner_since' => 'datetime',
             'approved_at' => 'datetime',
             'last_login_at' => 'datetime',
             'points_balance' => 'integer',
@@ -82,6 +83,17 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function referrals(): HasMany
     {
         return $this->hasMany(User::class, 'referred_by');
+    }
+
+    /** Partners (course students) earn referral income on all 3 levels; others only on level 1. */
+    public function isPartner(): bool
+    {
+        return $this->partner_since !== null;
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(CourseEnrollment::class);
     }
 
     /** Active customer whose mobile number matches (any of 01X.., 8801X.., +8801X..). */
