@@ -116,6 +116,7 @@
             <div class="sm:text-right">
                 <p>© {{ date('Y') }} {{ $settings['site_name'] }}</p>
                 <p class="mt-1"><a href="{{ route('privacy') }}" class="hover:text-brand-700">প্রাইভেসি পলিসি</a> · <a href="{{ route('account.delete') }}" class="hover:text-brand-700">অ্যাকাউন্ট মুছুন</a></p>
+                <p class="mt-1"><a href="{{ route('vendor.register') }}" class="font-semibold hover:text-brand-700">ভেন্ডর হিসেবে যোগ দিন</a> · <a href="{{ url('/vendor/login') }}" class="hover:text-brand-700">ভেন্ডর লগইন</a></p>
             </div>
         </div>
     </footer>

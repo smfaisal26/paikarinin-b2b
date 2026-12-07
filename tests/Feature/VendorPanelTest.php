@@ -12,6 +12,7 @@ use App\Filament\Vendor\Resources\Orders\Pages\ViewVendorOrder;
 use App\Filament\Vendor\Resources\Products\Pages\CreateProduct as VendorCreateProduct;
 use App\Filament\Vendor\Resources\Products\Pages\EditProduct as VendorEditProduct;
 use App\Filament\Vendor\Resources\Products\Pages\ListProducts as VendorListProducts;
+use App\Filament\Widgets\CustomerCatalogOverview;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -295,5 +296,31 @@ class VendorPanelTest extends TestCase
         $order = Order::latest('id')->first();
         $this->assertSame($v->id, $order->items->first()->variant_id);
         $this->assertSame(7, $v->fresh()->stock_qty);
+    }
+
+    public function test_public_vendor_registration_is_auto_approved(): void
+    {
+        $this->get('/')->assertSee('ভেন্ডর হিসেবে যোগ দিন');
+        $this->get(route('vendor.register'))->assertOk();
+        $this->post(route('vendor.register'), [
+            'shop_name' => 'রহিম ট্রেডার্স', 'name' => 'Rahim', 'phone' => '01712345678', 'email' => 'Rahim@Example.com',
+            'pickup_address' => 'চকবাজার, ঢাকা', 'password' => 'secret123', 'password_confirmation' => 'secret123', 'terms' => '1',
+        ])->assertRedirect('/vendor');
+
+        $user = User::where('email', 'rahim@example.com')->firstOrFail();
+        $this->assertTrue($user->isVendor());
+        $this->assertSame('active', $user->vendor->status);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertAuthenticatedAs($user);
+        $this->get('/vendor')->assertOk();
+
+        $this->actingAs(User::factory()->admin()->create());
+        Livewire::test(CustomerCatalogOverview::class)->assertSee('মোট ভেন্ডর');
+    }
+
+    public function test_vendor_registration_validates(): void
+    {
+        $this->post(route('vendor.register'), ['shop_name' => 'X'])->assertSessionHasErrors(['name', 'phone', 'email', 'pickup_address', 'password', 'terms']);
+        $this->assertSame(0, Vendor::count());
     }
 }
