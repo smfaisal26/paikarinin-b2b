@@ -151,7 +151,7 @@ fun OrderDetailScreen(number: String, onBack: () -> Unit) {
                     o.items.orEmpty().forEach { i ->
                         Row {
                             Column(Modifier.weight(1f)) {
-                                Text(i.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(i.name + (i.variant_name?.let { " ($it)" } ?: ""), style = MaterialTheme.typography.bodyMedium)
                                 Text("${money(i.unit_price)} × ${i.quantity.bn()} ${i.unit ?: ""}", color = Muted, style = MaterialTheme.typography.bodySmall)
                             }
                             Text(money(i.line_total), fontWeight = FontWeight.SemiBold)

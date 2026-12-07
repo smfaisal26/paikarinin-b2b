@@ -58,6 +58,9 @@ data class Pricing(
 )
 
 @Serializable
+data class Variant(val id: Long, val name: String, val sku: String? = null, val in_stock: Boolean = true, val pricing: Pricing? = null)
+
+@Serializable
 data class Product(
     val id: Long,
     val name: String,
@@ -71,6 +74,7 @@ data class Product(
     val in_stock: Boolean = true,
     val category: Category? = null,
     val pricing: Pricing = Pricing(),
+    val variants: List<Variant> = emptyList(),
 )
 
 @Serializable
@@ -80,7 +84,7 @@ data class Shipping(val name: String? = null, val phone: String? = null, val add
 data class Courier(val name: String? = null, val status: String? = null, val tracking_code: String? = null, val tracking_url: String? = null)
 
 @Serializable
-data class OrderItem(val product_id: Long? = null, val name: String = "", val unit: String? = null, val quantity: Int = 0, val unit_price: Double = 0.0, val line_total: Double = 0.0)
+data class OrderItem(val product_id: Long? = null, val variant_id: Long? = null, val variant_name: String? = null, val name: String = "", val unit: String? = null, val quantity: Int = 0, val unit_price: Double = 0.0, val line_total: Double = 0.0)
 
 @Serializable
 data class Order(
@@ -238,8 +242,8 @@ object Api {
     suspend fun orderOptions(): OrderOptions = call("GET", "orders/options").data()
     suspend fun orders(): List<Order> = call("GET", "orders").data()
     suspend fun order(number: String): Order = call("GET", "orders/$number").data()
-    suspend fun placeOrder(lines: List<Pair<Long, Int>>, shipping: Map<String, String>, payment: String, note: String?): Order {
-        val items = kotlinx.serialization.json.JsonArray(lines.map { (id, q) -> obj("product_id" to id, "quantity" to q) })
+    suspend fun placeOrder(lines: List<Triple<Long, Long?, Int>>, shipping: Map<String, String>, payment: String, note: String?): Order {
+        val items = kotlinx.serialization.json.JsonArray(lines.map { (id, v, q) -> obj("product_id" to id, "variant_id" to v, "quantity" to q) })
         val body = obj(
             "items" to items,
             "shipping_name" to shipping["name"], "shipping_phone" to shipping["phone"],

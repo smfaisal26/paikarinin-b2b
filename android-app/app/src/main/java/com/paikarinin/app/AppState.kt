@@ -23,7 +23,11 @@ data class CartLine(
     val moq: Int = 1,
     val step: Int = 1,
     val tiers: List<Tier> = emptyList(),
+    val variantId: Long? = null,
+    val variantName: String? = null,
 ) {
+    val key: String get() = "$productId-${variantId ?: 0}"
+
     fun unitPrice(): Double? = tiers.sortedBy { it.min_qty }.lastOrNull { it.min_qty <= qty }?.unit_price
         ?: tiers.minByOrNull { it.min_qty }?.unit_price
 
@@ -67,19 +71,20 @@ object AppState {
         loggedIn = false
     }
 
-    fun addToCart(p: Product, qty: Int) {
-        val line = CartLine(p.id, p.slug, p.name, p.image, p.unit, qty, p.pricing.moq, p.pricing.order_step, p.pricing.tiers)
-        val i = cart.indexOfFirst { it.productId == p.id }
+    fun addToCart(p: Product, qty: Int, variant: Variant? = null) {
+        val pr = variant?.pricing ?: p.pricing
+        val line = CartLine(p.id, p.slug, p.name, p.image, p.unit, qty, pr.moq, pr.order_step, pr.tiers, variant?.id, variant?.name)
+        val i = cart.indexOfFirst { it.key == line.key }
         if (i >= 0) cart[i] = line else cart.add(line)
         saveCart()
     }
 
-    fun setQty(productId: Long, qty: Int) {
-        val i = cart.indexOfFirst { it.productId == productId }
+    fun setQty(key: String, qty: Int) {
+        val i = cart.indexOfFirst { it.key == key }
         if (i >= 0) { cart[i] = cart[i].copy(qty = qty); saveCart() }
     }
 
-    fun remove(productId: Long) { cart.removeAll { it.productId == productId }; saveCart() }
+    fun remove(key: String) { cart.removeAll { it.key == key }; saveCart() }
     fun clearCart() { cart.clear(); saveCart() }
 
     private fun saveCart() {

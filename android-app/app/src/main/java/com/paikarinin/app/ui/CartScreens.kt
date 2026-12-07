@@ -73,7 +73,7 @@ fun CartScreen(onCheckout: () -> Unit, onShop: () -> Unit) {
             Text("পণ্য দেখে কার্টে যোগ করুন", color = Muted)
             Box(Modifier.padding(top = 12.dp)) { SecondaryButton("পণ্য দেখুন", onShop) }
         } else LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(cart, key = { it.productId }) { CartRow(it) }
+            items(cart, key = { it.key }) { CartRow(it) }
         }
     }
 }
@@ -88,14 +88,15 @@ private fun CartRow(l: CartLine) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Text(l.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                IconButton(onClick = { AppState.remove(l.productId) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Filled.Delete, "মুছুন", tint = Muted) }
+                IconButton(onClick = { AppState.remove(l.key) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Filled.Delete, "মুছুন", tint = Muted) }
             }
+            l.variantName?.let { Text("ভ্যারিয়েশন: $it", color = Maroon, style = MaterialTheme.typography.bodySmall) }
             Text("${money(l.unitPrice())} × ${l.qty.bn()} ${l.unit ?: "পিস"}", color = Muted, style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val step = maxOf(1, l.step)
-                IconButton(onClick = { AppState.setQty(l.productId, maxOf(l.moq, l.qty - step)) }) { Icon(Icons.Filled.Remove, "কমান", tint = Maroon) }
+                IconButton(onClick = { AppState.setQty(l.key, maxOf(l.moq, l.qty - step)) }) { Icon(Icons.Filled.Remove, "কমান", tint = Maroon) }
                 Text(l.qty.bn(), fontWeight = FontWeight.Bold)
-                IconButton(onClick = { AppState.setQty(l.productId, l.qty + step) }) { Icon(Icons.Filled.Add, "বাড়ান", tint = Maroon) }
+                IconButton(onClick = { AppState.setQty(l.key, l.qty + step) }) { Icon(Icons.Filled.Add, "বাড়ান", tint = Maroon) }
                 Text(money(l.lineTotal()), color = Maroon, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
             qtyError(l.qty, l.moq, l.step)?.let { Text(it, color = RedInk, style = MaterialTheme.typography.bodySmall) }
@@ -137,7 +138,7 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (String) -> Unit) {
                 scope.launch {
                     runCatching {
                         Api.placeOrder(
-                            cart.map { it.productId to it.qty },
+                            cart.map { Triple(it.productId, it.variantId, it.qty) },
                             mapOf("name" to name.trim(), "phone" to phone.filter { it.isDigit() || it == '+' }, "address" to address.trim(), "city" to city.trim(), "area" to area),
                             payment, note,
                         )

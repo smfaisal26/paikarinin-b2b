@@ -81,6 +81,7 @@ import com.paikarinin.app.Api
 import com.paikarinin.app.AppState
 import com.paikarinin.app.Category
 import com.paikarinin.app.Product
+import com.paikarinin.app.Variant
 import com.paikarinin.app.R
 import com.paikarinin.app.bn
 import com.paikarinin.app.money
@@ -275,19 +276,23 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
     var reload by remember { mutableIntStateOf(0) }
     var qty by remember { mutableIntStateOf(1) }
     var qtyText by remember { mutableStateOf("1") }
+    var variant by remember { mutableStateOf<Variant?>(null) }
     val ctx = LocalContext.current
 
     LaunchedEffect(slug, reload) {
         error = null
         runCatching { Api.product(slug) }.onSuccess {
-            product = it; qty = maxOf(1, it.pricing.moq); qtyText = qty.toString()
+            product = it
+            variant = it.variants.firstOrNull { v -> v.in_stock } ?: it.variants.firstOrNull()
+            qty = maxOf(1, (variant?.pricing ?: it.pricing).moq); qtyText = qty.toString()
         }.onFailure { error = it.message }
     }
 
     Scaffold(topBar = { MaroonTopBar("প্রোডাক্ট", onBack) }, containerColor = Ground, bottomBar = {
         val p = product
         if (p != null) {
-        val pr = p.pricing
+        val pr = variant?.pricing ?: p.pricing
+        val inStock = variant?.in_stock ?: p.in_stock
         val unit = pr.tiers.sortedBy { it.min_qty }.lastOrNull { it.min_qty <= qty }?.unit_price ?: pr.unit_price
         Row(
             Modifier.fillMaxWidth().background(Color.White).border(1.dp, Line).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -297,11 +302,11 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
                 Text("মোট (${qty.bn()} ${p.unit ?: "পিস"})", color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(money((unit ?: 0.0) * qty), color = Maroon, style = MaterialTheme.typography.titleLarge)
             }
-            PrimaryButton(if (pr.price_visible) "কার্টে যোগ করুন" else "দাম দেখতে লগইন / যাচাই", modifier = Modifier.weight(1f), enabled = p.in_stock, onClick = {
+            PrimaryButton(if (pr.price_visible) "কার্টে যোগ করুন" else "দাম দেখতে লগইন / যাচাই", modifier = Modifier.weight(1f), enabled = inStock, onClick = {
                 if (!pr.price_visible) { if (!AppState.loggedIn) needLogin() else Toast.makeText(ctx, pr.price_message ?: "অ্যাকাউন্ট যাচাই বাকি", Toast.LENGTH_LONG).show(); return@PrimaryButton }
                 val err = qtyError(qty, pr.moq, pr.order_step)
                 if (err != null) { Toast.makeText(ctx, err, Toast.LENGTH_LONG).show(); return@PrimaryButton }
-                AppState.addToCart(p, qty)
+                AppState.addToCart(p, qty, variant)
                 Toast.makeText(ctx, "কার্টে যোগ হয়েছে", Toast.LENGTH_SHORT).show()
                 openCart()
             })
@@ -313,25 +318,45 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
             error != null -> Box(Modifier.padding(pad)) { ErrorBox(error!!) { reload++ } }
             p == null -> Box(Modifier.padding(pad)) { Loading() }
             else -> Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+                val pr = variant?.pricing ?: p.pricing
+                val inStock = variant?.in_stock ?: p.in_stock
                 val imgs = (p.images.ifEmpty { listOfNotNull(p.image) })
                 if (imgs.isEmpty()) Box(Modifier.fillMaxWidth().height(240.dp).background(MaroonSoft))
                 else LazyRow { items(imgs) { u -> AsyncImage(u, p.name, contentScale = ContentScale.Crop, modifier = Modifier.width(if (imgs.size > 1) 320.dp else 420.dp).height(260.dp).background(MaroonSoft)) } }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(p.name, style = MaterialTheme.typography.titleLarge)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (p.in_stock) Pill("স্টকে আছে", GreenBg, GreenInk) else Pill("স্টক শেষ", RedBg, RedInk)
-                        p.pricing.customer_group?.let { Pill("আপনার গ্রুপ: $it", MaroonSoft, Maroon) }
-                        Pill("সর্বনিম্ন অর্ডার ${p.pricing.moq.bn()} ${p.unit ?: "পিস"}", Color(0xFFF1EDED), Color(0xFF4A3838))
+                        if (inStock) Pill("স্টকে আছে", GreenBg, GreenInk) else Pill("স্টক শেষ", RedBg, RedInk)
+                        pr.customer_group?.let { Pill("আপনার গ্রুপ: $it", MaroonSoft, Maroon) }
+                        Pill("সর্বনিম্ন অর্ডার ${pr.moq.bn()} ${p.unit ?: "পিস"}", Color(0xFFF1EDED), Color(0xFF4A3838))
                     }
-                    if (p.pricing.price_visible) {
+                    if (p.variants.isNotEmpty()) {
+                        Text("ভ্যারিয়েশন বেছে নিন", style = MaterialTheme.typography.titleSmall)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            p.variants.forEach { v ->
+                                FilterChip(
+                                    selected = variant?.id == v.id,
+                                    onClick = {
+                                        variant = v
+                                        val m = (v.pricing ?: p.pricing).moq
+                                        if (qty < m) { qty = m; qtyText = qty.toString() }
+                                    },
+                                    label = { Text(if (v.in_stock) v.name else "${v.name} (স্টক শেষ)") },
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Maroon, selectedLabelColor = Color.White, containerColor = Color.White),
+                                )
+                            }
+                        }
+                    }
+                    if (pr.price_visible) {
                         Text("পরিমাণ অনুযায়ী দাম (প্রতি ${p.unit ?: "পিস"})", style = MaterialTheme.typography.titleSmall)
-                        TierRow(p, qty)
-                        p.pricing.mrp?.let { Text("খুচরা মূল্য (MRP): ${money(it)}", color = Muted, style = MaterialTheme.typography.bodySmall) }
+                        TierRow(pr, p.unit, qty)
+                        pr.mrp?.let { Text("খুচরা মূল্য (MRP): ${money(it)}", color = Muted, style = MaterialTheme.typography.bodySmall) }
                         Card {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("পরিমাণ", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                val step = maxOf(1, p.pricing.order_step)
-                                IconButton(onClick = { qty = maxOf(p.pricing.moq, qty - step); qtyText = qty.toString() }) { Icon(Icons.Filled.Remove, "কমান", tint = Maroon) }
+                                val step = maxOf(1, pr.order_step)
+                                IconButton(onClick = { qty = maxOf(pr.moq, qty - step); qtyText = qty.toString() }) { Icon(Icons.Filled.Remove, "কমান", tint = Maroon) }
                                 OutlinedTextField(
                                     value = qtyText, onValueChange = { t -> qtyText = t.filter { it.isDigit() }.take(7); qty = qtyText.toIntOrNull() ?: 0 },
                                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -339,10 +364,10 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
                                 )
                                 IconButton(onClick = { qty += step; qtyText = qty.toString() }) { Icon(Icons.Filled.Add, "বাড়ান", tint = Maroon) }
                             }
-                            qtyError(qty, p.pricing.moq, p.pricing.order_step)?.let { Text(it, color = RedInk, style = MaterialTheme.typography.bodySmall) }
+                            qtyError(qty, pr.moq, pr.order_step)?.let { Text(it, color = RedInk, style = MaterialTheme.typography.bodySmall) }
                         }
                     } else {
-                        Notice(p.pricing.price_message ?: "দাম দেখতে লগইন করে অ্যাকাউন্ট যাচাই করুন।", "দাম লুকানো")
+                        Notice(pr.price_message ?: "দাম দেখতে লগইন করে অ্যাকাউন্ট যাচাই করুন।", "দাম লুকানো")
                     }
                     if (AppState.loggedIn) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SecondaryButton("ছবি ডাউনলোড", {
@@ -362,8 +387,8 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
 }
 
 @Composable
-private fun TierRow(p: Product, qty: Int) {
-    val tiers = p.pricing.tiers.sortedBy { it.min_qty }
+private fun TierRow(pricing: com.paikarinin.app.Pricing, unitName: String?, qty: Int) {
+    val tiers = pricing.tiers.sortedBy { it.min_qty }
     val active = tiers.lastOrNull { it.min_qty <= qty }
     val base = tiers.firstOrNull()?.unit_price
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -376,7 +401,7 @@ private fun TierRow(p: Product, qty: Int) {
                     .border(if (on) 2.dp else 1.dp, if (on) Maroon else Line, RoundedCornerShape(12.dp)).padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("$range ${p.unit ?: "পিস"}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                Text("$range ${unitName ?: "পিস"}", color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(money(t.unit_price), color = Maroon, style = MaterialTheme.typography.titleMedium)
                 if (base != null && base > 0 && t.unit_price < base) {
                     Text("${(((base - t.unit_price) / base) * 100).toInt().bn()}% সাশ্রয়", color = Muted, style = MaterialTheme.typography.labelSmall)
