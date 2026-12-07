@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Filament\Resources\VendorPickups\VendorPickupResource;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
@@ -22,6 +23,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
@@ -216,6 +218,10 @@ class OrderResource extends Resource
                         ->formatStateUsing(fn (string $state) => VendorOrder::STATUSES[$state] ?? $state)
                         ->color(fn (string $state) => VendorOrder::COLORS[$state] ?? 'gray'),
                     TextEntry::make('packing_note')->hiddenLabel()->placeholder('—'),
+                    TextEntry::make('pickup_status')->hiddenLabel()->badge()
+                        ->formatStateUsing(fn (?string $state) => VendorOrder::PICKUP_STATUSES[$state] ?? $state)
+                        ->color(fn (?string $state) => VendorOrder::PICKUP_COLORS[$state] ?? 'gray'),
+                    TextEntry::make('pickup_issue')->hiddenLabel()->color('danger')->prefix('কম/নষ্ট: ')->visible(fn ($state) => filled($state)),
                 ]),
             ]),
             Section::make('কুরিয়ার')->columnSpan(1)->visible(fn (Order $r) => $r->sentToCourier())->schema([
@@ -274,7 +280,7 @@ class OrderResource extends Resource
                 BulkAction::make('sendSteadfast')->label('Steadfast-এ পাঠান')->icon(Heroicon::OutlinedTruck)
                     ->visible(fn () => app(SteadfastService::class)->isConfigured())
                     ->requiresConfirmation()
-                    ->modalDescription('শুধু কনফার্মড/প্রস্তুত এবং আগে না পাঠানো অর্ডারগুলো পাঠানো হবে। COD = প্রতিটি অর্ডারের বাকি টাকা।')
+                    ->modalDescription('শুধু কনফার্মড/প্রস্তুত এবং আগে না পাঠানো অর্ডারগুলো পাঠানো হবে। COD = প্রতিটি অর্ডারের বাকি টাকা। যেসব অর্ডারের ভেন্ডরের মাল এখনো ওয়্যারহাউজে আসেনি সেগুলো বাদ যাবে।')
                     ->deselectRecordsAfterCompletion()
                     ->action(function (Collection $records) {
                         $service = app(SteadfastService::class);
@@ -282,6 +288,11 @@ class OrderResource extends Resource
                         $errors = [];
                         foreach ($records as $order) {
                             if (! $service->canSend($order)) {
+                                continue;
+                            }
+                            if ($order->pendingPickupCount() > 0) {
+                                $errors[] = "{$order->order_number}: ভেন্ডরের মাল এখনো ওয়্যারহাউজে আসেনি (অর্ডার খুলে আলাদা করে পাঠান)";
+
                                 continue;
                             }
                             try {
@@ -333,11 +344,21 @@ class OrderResource extends Resource
             ->successNotificationTitle('স্ট্যাটাস আপডেট হয়েছে');
     }
 
+    public static function warehouseReadyCount(): int
+    {
+        return VendorPickupResource::warehouseReadyCount();
+    }
+
     public static function steadfastSendAction(): Action
     {
         return Action::make('sendSteadfast')->label('Steadfast-এ পাঠান')->icon(Heroicon::OutlinedTruck)->color('primary')
             ->visible(fn (Order $record) => app(SteadfastService::class)->canSend($record) && auth()->user()?->hasPermission('orders.courier'))
             ->schema(fn (Order $record) => [
+                TextEntry::make('pickup_warning')->hiddenLabel()->color('danger')
+                    ->state(fn () => 'সতর্কতা: এই অর্ডারের '.$record->pendingPickupCount().'টি ভেন্ডরের মাল এখনো ওয়্যারহাউজে আসেনি।')
+                    ->visible(fn () => $record->pendingPickupCount() > 0),
+                Toggle::make('force')->label('তবুও এখনই পাঠাবো')->accepted()
+                    ->visible(fn () => $record->pendingPickupCount() > 0),
                 TextInput::make('cod_amount')->label('COD (কুরিয়ার যে টাকা তুলবে)')->numeric()->minValue(0)->required()
                     ->default((float) $record->due_amount),
                 Textarea::make('note')->label('কুরিয়ারের জন্য নোট')->rows(2),

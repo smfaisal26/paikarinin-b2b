@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Products\Pages\ListProducts as AdminListProducts;
+use App\Filament\Resources\VendorPickups\Pages\ListVendorPickups;
 use App\Filament\Resources\Vendors\Pages\EditVendor;
 use App\Filament\Vendor\Pages\VendorProfile;
 use App\Filament\Vendor\Resources\Orders\Pages\ListVendorOrders;
@@ -372,5 +373,65 @@ class VendorPanelTest extends TestCase
         Livewire::test(ListOrders::class)
             ->set('activeTab', 'cancelled')->assertCanSeeTableRecords([$o2])->assertCanNotSeeTableRecords([$o1])
             ->set('activeTab', 'pending')->assertCanSeeTableRecords([$o1])->assertCanNotSeeTableRecords([$o2]);
+    }
+
+    public function test_vendor_pickup_to_warehouse_flow(): void
+    {
+        [$v1, $vu1] = $this->vendor(['phone' => '01811111111', 'pickup_address' => 'Chawkbazar Lane 3']);
+        [$v2] = $this->vendor(['pickup_address' => 'Islampur 9']);
+        $p1 = $this->vendorProduct($v1, ['name' => 'পণ্য এক']);
+        $p2 = $this->vendorProduct($v2, ['name' => 'পণ্য দুই']);
+        $order = app(OrderService::class)->place(User::factory()->create(['name' => 'Gopon Kaster']), [
+            ['product_id' => $p1->id, 'quantity' => 4], ['product_id' => $p2->id, 'quantity' => 2],
+        ], $this->ship, PaymentMethod::Cod);
+        app(OrderService::class)->changeStatus($order, OrderStatus::Confirmed);
+        $vo1 = VendorOrder::where('vendor_id', $v1->id)->firstOrFail();
+        $vo2 = VendorOrder::where('vendor_id', $v2->id)->firstOrFail();
+        $this->assertSame('pending', $vo1->fresh()->pickup_status);
+        $vo1->update(['status' => 'ready', 'ready_at' => now()]);
+        $vo2->update(['status' => 'ready', 'ready_at' => now()]);
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get('/admin/vendor-pickups')->assertOk()->assertSee('পিকআপ / ওয়্যারহাউজ')->assertSee('Chawkbazar Lane 3');
+        $print = $this->actingAs($admin)->get(route('admin.pickup-list'))->assertOk()->getContent();
+        foreach (['Chawkbazar Lane 3', 'Islampur 9', 'পণ্য এক', 'পণ্য দুই', $order->order_number, '01811111111'] as $want) {
+            $this->assertStringContainsString($want, $print);
+        }
+        foreach (['Gopon Kaster', 'Secret Shop', '01799999999', 'Hidden Road'] as $secret) {
+            $this->assertStringNotContainsString($secret, $print);
+        }
+        $one = $this->actingAs($admin)->get(route('admin.pickup-list', ['vendor' => $v1->id]))->getContent();
+        $this->assertStringNotContainsString('Islampur 9', $one);
+
+        // permission
+        $staff = User::factory()->create(['role' => Role::Staff, 'permissions' => ['orders.courier']]);
+        $this->actingAs($staff)->get(route('admin.pickup-list'))->assertForbidden();
+        $this->actingAs($vu1)->get(route('admin.pickup-list'))->assertForbidden();
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($admin);
+        Livewire::test(ListVendorPickups::class)
+            ->assertCanSeeTableRecords([$vo1, $vo2])
+            ->callTableAction('receive', $vo1, ['pickup_issue' => '১ পিস কম']);
+        $vo1->refresh();
+        $this->assertSame('received', $vo1->pickup_status);
+        $this->assertSame($admin->id, $vo1->received_by);
+        $this->assertSame('১ পিস কম', $vo1->pickup_issue);
+        $this->assertSame(1, $order->fresh()->pendingPickupCount());
+        $this->assertFalse(Order::warehouseReady()->whereKey($order->id)->exists());
+
+        Livewire::test(ListVendorPickups::class)
+            ->set('activeTab', 'waiting')->assertCanSeeTableRecords([$vo2])->assertCanNotSeeTableRecords([$vo1])
+            ->callTableBulkAction('receiveMany', [$vo2]);
+        $this->assertTrue(Order::warehouseReady()->whereKey($order->id)->exists());
+
+        Livewire::test(ListOrders::class)->set('activeTab', 'warehouse_ready')->assertCanSeeTableRecords([$order]);
+        $this->get('/admin/orders?tab=warehouse_ready')->assertOk()->assertSee('কুরিয়ারে পাঠানোর জন্য প্রস্তুত');
+
+        // vendor sees pickup state + issue note, still no customer data
+        $html = $this->actingAs($vu1)->get("/vendor/orders/{$vo1->id}")->assertOk()->getContent();
+        $this->assertStringContainsString('ওয়্যারহাউজে পৌঁছেছে', $html);
+        $this->assertStringContainsString('১ পিস কম', $html);
+        $this->assertStringNotContainsString('Gopon Kaster', $html);
     }
 }

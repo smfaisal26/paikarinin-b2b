@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\VendorRegisterController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PickupListController;
 use App\Http\Controllers\RewardController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/products/{product}/images', [StorefrontController::class, 'images'])->middleware('throttle:30,1')->name('products.images');
     Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
+    Route::get('/admin-tools/pickup-list', PickupListController::class)->name('admin.pickup-list');
 
     Route::middleware('verified')->group(function () {
         Route::get('/cart', [CartController::class, 'index'])->name('cart.index');

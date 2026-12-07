@@ -29,6 +29,10 @@ class ListOrders extends ListRecords
                 ->badgeColor($status->color())
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $status->value));
         }
+        $ready = OrderResource::warehouseReadyCount();
+        $tabs['warehouse_ready'] = Tab::make('কুরিয়ারে পাঠানোর জন্য প্রস্তুত')
+            ->badge($ready ?: null)->badgeColor('success')
+            ->modifyQueryUsing(fn (Builder $query) => $query->warehouseReady());
 
         return $tabs;
     }

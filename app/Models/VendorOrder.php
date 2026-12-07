@@ -13,11 +13,27 @@ class VendorOrder extends Model
 
     public const COLORS = ['new' => 'info', 'processing' => 'warning', 'ready' => 'success'];
 
-    protected $fillable = ['order_id', 'vendor_id', 'status', 'packing_note', 'ready_at'];
+    public const PICKUP_STATUSES = ['pending' => 'পিকআপ বাকি', 'received' => 'ওয়্যারহাউজে পৌঁছেছে'];
+
+    public const PICKUP_COLORS = ['pending' => 'warning', 'received' => 'success'];
+
+    protected $fillable = ['order_id', 'vendor_id', 'status', 'packing_note', 'ready_at', 'pickup_status', 'received_at', 'received_by', 'pickup_issue'];
+
+    protected $attributes = ['status' => 'new', 'pickup_status' => 'pending'];
 
     protected function casts(): array
     {
-        return ['ready_at' => 'datetime', 'vendor_id' => 'integer', 'order_id' => 'integer'];
+        return ['ready_at' => 'datetime', 'received_at' => 'datetime', 'vendor_id' => 'integer', 'order_id' => 'integer'];
+    }
+
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
+    }
+
+    public function isReceived(): bool
+    {
+        return $this->pickup_status === 'received';
     }
 
     public function order(): BelongsTo

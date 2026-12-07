@@ -82,6 +82,21 @@ class Order extends Model
         return $q->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Returned]);
     }
 
+    /** Vendor parts of this order not yet brought to the warehouse. */
+    public function pendingPickupCount(): int
+    {
+        return $this->vendorOrders()->where('pickup_status', '!=', 'received')->count();
+    }
+
+    /** Open orders whose goods are all in the warehouse and that still need a courier booking. */
+    public function scopeWarehouseReady(Builder $query): Builder
+    {
+        return $query->whereIn('status', ['confirmed', 'processing'])
+            ->whereNull('courier_consignment_id')
+            ->whereHas('vendorOrders')
+            ->whereDoesntHave('vendorOrders', fn (Builder $q) => $q->where('pickup_status', '!=', 'received'));
+    }
+
     public function sentToCourier(): bool
     {
         return $this->courier_consignment_id !== null;

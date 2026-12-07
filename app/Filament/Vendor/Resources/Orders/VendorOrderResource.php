@@ -24,6 +24,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * Vendor sees only its own lines of each order: order no, product, image, SKU, variation, qty, packing info
@@ -94,6 +95,11 @@ class VendorOrderResource extends Resource
                     ->state(fn (VendorOrder $r) => self::orderStatusLabel($r))
                     ->color(fn (VendorOrder $r) => $r->order?->status->color() ?? 'gray'),
                 TextEntry::make('packing_note')->label('প্যাকিং নোট')->placeholder('—')->columnSpan(2),
+                TextEntry::make('pickup_status')->label('পিকআপ (মাল তোলা হয়েছে?)')->badge()
+                    ->formatStateUsing(fn (?string $state) => VendorOrder::PICKUP_STATUSES[$state] ?? $state)
+                    ->color(fn (?string $state) => VendorOrder::PICKUP_COLORS[$state] ?? 'gray'),
+                TextEntry::make('received_at')->label('ওয়্যারহাউজে পৌঁছানোর সময়')->dateTime('d M Y, h:i A')->placeholder('—'),
+                TextEntry::make('pickup_issue')->label('কম/নষ্ট মালের নোট')->color('danger')->placeholder('—'),
             ]),
             Section::make('কুরিয়ার')->columnSpan(1)->schema([
                 TextEntry::make('order.courier')->label('কুরিয়ার')->formatStateUsing(fn ($state) => $state === 'steadfast' ? 'Steadfast' : $state)
@@ -135,19 +141,26 @@ class VendorOrderResource extends Resource
                 TextColumn::make('status')->label('প্যাকিং')->badge()
                     ->formatStateUsing(fn (string $state) => VendorOrder::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => VendorOrder::COLORS[$state] ?? 'gray'),
+                TextColumn::make('pickup_status')->label('পিকআপ')->badge()
+                    ->formatStateUsing(fn (?string $state) => VendorOrder::PICKUP_STATUSES[$state] ?? $state)
+                    ->color(fn (?string $state) => VendorOrder::PICKUP_COLORS[$state] ?? 'gray')
+                    ->description(fn (VendorOrder $r) => $r->pickup_issue ? 'কম/নষ্ট: '.Str::limit($r->pickup_issue, 40) : null),
                 TextColumn::make('order_state')->label('অর্ডার')->badge()
                     ->state(fn (VendorOrder $r) => self::orderStatusLabel($r))
                     ->color(fn (VendorOrder $r) => $r->order?->status->color() ?? 'gray'),
                 TextColumn::make('order.courier_tracking_code')->label('ট্র্যাকিং')->placeholder('—'),
             ])
-            ->filters([SelectFilter::make('status')->label('প্যাকিং স্ট্যাটাস')->options(VendorOrder::STATUSES)])
+            ->filters([
+                SelectFilter::make('status')->label('প্যাকিং স্ট্যাটাস')->options(VendorOrder::STATUSES),
+                SelectFilter::make('pickup_status')->label('পিকআপ')->options(VendorOrder::PICKUP_STATUSES),
+            ])
             ->recordActions([ViewAction::make(), static::statusAction()]);
     }
 
     public static function statusAction(): Action
     {
         return Action::make('packing')->label('স্ট্যাটাস বদলান')->icon(Heroicon::OutlinedArrowPath)
-            ->visible(fn (VendorOrder $record) => $record->nextStatuses() !== []
+            ->visible(fn (VendorOrder $record) => $record->nextStatuses() !== [] && ! $record->isReceived()
                 && ! in_array($record->order?->status, [OrderStatus::Cancelled, OrderStatus::Returned, OrderStatus::Delivered], true))
             ->fillForm(fn (VendorOrder $record) => ['packing_note' => $record->packing_note])
             ->schema(fn (VendorOrder $record) => [

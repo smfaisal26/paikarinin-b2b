@@ -10,6 +10,7 @@ class Permissions
         'products.approve' => 'ভেন্ডরের পণ্য অনুমোদন',
         'orders.courier' => 'কুরিয়ার বুকিং (Steadfast)',
         'vendors.finance' => 'ভেন্ডরের হিসাব ও পেমেন্ট',
+        'vendors.pickup' => 'ভেন্ডর পিকআপ ও ওয়্যারহাউজ',
     ];
 
     public static function keys(): array
