@@ -1,8 +1,8 @@
-<x-app-layout title="পার্টনার ও টিম">
+<x-app-layout title="পার্টনার">
     @include('learn._tabs')
     <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold">🤝 পার্টনার ও টিম</h1>
+            <h1 class="text-2xl font-bold">🤝 পার্টনার</h1>
             @if($user->isPartner())
                 <p class="mt-1"><span class="inline-block rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">✅ পার্টনার</span> <span class="text-sm text-gray-600">{{ $user->partner_since->format('d M Y') }} থেকে</span></p>
             @else
