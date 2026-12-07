@@ -1,8 +1,8 @@
-<x-app-layout title="কোর্স">
+<x-app-layout title="লার্নিং অ্যান্ড আর্নিং">
     @include('learn._tabs')
     <div class="mb-5">
-        <h1 class="text-2xl font-bold">📚 আমাদের কোর্স</h1>
-        <p class="mt-1 text-sm text-gray-600">কোর্সে ভর্তি হলে আপনি <strong>পার্টনার</strong> হবেন এবং ৩ ধাপে রেফারেল কমিশন পাবেন।</p>
+        <h1 class="text-2xl font-bold">🎓 লার্নিং অ্যান্ড আর্নিং (Learning &amp; Earning)</h1>
+        <p class="mt-1 text-sm text-gray-600">মাত্র ৯০ দিনের পরিকল্পিত প্রশিক্ষণের মাধ্যমে নিজের আয়ের সুযোগ তৈরি করার যাত্রা শুরু করুন।</p>
     </div>
 
     @if($courses->isEmpty())
