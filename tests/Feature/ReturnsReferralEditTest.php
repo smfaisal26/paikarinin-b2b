@@ -67,8 +67,8 @@ class ReturnsReferralEditTest extends TestCase
     public function test_three_layer_commission_on_delivery_once(): void
     {
         Settings::set('shipping_inside_dhaka', 100); // shipping excluded
-        $c = User::factory()->create();
-        $b = User::factory()->create(['referred_by' => $c->id]);
+        $c = User::factory()->create(['partner_since' => now()]);
+        $b = User::factory()->create(['referred_by' => $c->id, 'partner_since' => now()]);
         $a = User::factory()->create(['referred_by' => $b->id]);
         $customer = User::factory()->create(['referred_by' => $a->id]);
 

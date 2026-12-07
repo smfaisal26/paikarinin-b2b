@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CourseEnrollment;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\WalletTransaction;
@@ -15,28 +16,60 @@ use Illuminate\Validation\ValidationException;
  * A (who referred the customer) gets referral_level_1 %, A's referrer (B) gets
  * referral_level_2 %, B's referrer (C) gets referral_level_3 % of the product value
  * (subtotal - discount, shipping excluded). Customers only see their own direct layer.
+ *
+ * Only partners (course students) earn on levels B and C; a non-partner upline is
+ * skipped at those levels and the chain continues above them. Course fees are shared
+ * the same way, using the course_referral_level_* percentages.
  */
 class WalletService
 {
     public const LEVELS = 3;
 
     /** @return array<int, float> level => percent */
-    public function percents(): array
+    public function percents(string $prefix = 'referral_level_'): array
     {
         if (! Settings::get('referral_enabled', true)) {
             return [];
         }
 
         return collect(range(1, self::LEVELS))
-            ->mapWithKeys(fn ($l) => [$l => max(0, (float) Settings::get("referral_level_{$l}", $l === 1 ? 0.5 : 0.25))])
+            ->mapWithKeys(fn ($l) => [$l => max(0, (float) Settings::get("{$prefix}{$l}", 0))])
             ->filter(fn ($p) => $p > 0)->all();
     }
 
-    public function referralFor(float $amount, int $level = 1): float
+    public function referralFor(float $amount, int $level = 1, string $prefix = 'referral_level_'): float
     {
-        $pct = $this->percents()[$level] ?? 0;
+        $pct = $this->percents($prefix)[$level] ?? 0;
 
         return round(max(0, $amount) * $pct / 100, 2);
+    }
+
+    /**
+     * Walks up to 3 referrers above $buyer. Level 1 is paid to anyone; levels 2-3 only to partners.
+     *
+     * @param  callable(User $upline, int $level): ?WalletTransaction  $pay
+     * @return array<int, WalletTransaction>
+     */
+    private function payUpline(User $buyer, callable $pay): array
+    {
+        $seen = [$buyer->id];
+        $upline = $buyer->referrer;
+        $out = [];
+
+        foreach (range(1, self::LEVELS) as $level) {
+            if (! $upline || in_array($upline->id, $seen, true)) {
+                break; // end of chain, or a loop
+            }
+            $seen[] = $upline->id;
+            if ($upline->is_active && ($level === 1 || $upline->isPartner())) {
+                if ($tx = $pay($upline, $level)) {
+                    $out[] = $tx;
+                }
+            }
+            $upline = $upline->referrer;
+        }
+
+        return $out;
     }
 
     /**
@@ -51,26 +84,59 @@ class WalletService
             return [];
         }
         $base = (float) $order->subtotal - (float) $order->discount;
-        $seen = [$customer->id];
-        $upline = $customer->referrer;
-        $out = [];
 
-        foreach (range(1, self::LEVELS) as $level) {
-            if (! $upline || in_array($upline->id, $seen, true)) {
-                break; // end of chain, or a loop
-            }
-            $seen[] = $upline->id;
+        return $this->payUpline($customer, function (User $upline, int $level) use ($base, $customer, $order) {
             $amount = $this->referralFor($base, $level);
-            if ($amount > 0 && $upline->is_active) {
-                $note = $level === 1 ? "{$customer->name}-এর অর্ডার {$order->order_number}" : 'রেফারেল বোনাস';
-                $out[] = $this->record($upline, $amount, 'referral', $note, [
-                    'order_id' => $order->id, 'source_user_id' => $customer->id, 'level' => $level,
-                ]);
+            if ($amount <= 0) {
+                return null;
             }
-            $upline = $upline->referrer;
-        }
+            $note = $level === 1 ? "{$customer->name}-এর অর্ডার {$order->order_number}" : 'রেফারেল বোনাস';
 
-        return $out;
+            return $this->record($upline, $amount, 'referral', $note, [
+                'order_id' => $order->id, 'source_user_id' => $customer->id, 'level' => $level,
+            ]);
+        });
+    }
+
+    /**
+     * Called when a paid course enrollment is approved. Safe to call twice.
+     *
+     * @return array<int, WalletTransaction>
+     */
+    public function creditCourseReferral(CourseEnrollment $enrollment): array
+    {
+        $student = $enrollment->user;
+        $fee = (float) $enrollment->fee;
+        if (! $student || $fee <= 0 || WalletTransaction::where('course_enrollment_id', $enrollment->id)->where('type', 'course_referral')->exists()) {
+            return [];
+        }
+        $title = $enrollment->course?->title ?? 'কোর্স';
+
+        return $this->payUpline($student, function (User $upline, int $level) use ($fee, $student, $enrollment, $title) {
+            $amount = $this->referralFor($fee, $level, 'course_referral_level_');
+            if ($amount <= 0) {
+                return null;
+            }
+            $note = $level === 1 ? "{$student->name}: কোর্স \"{$title}\"" : 'রেফারেল বোনাস (কোর্স)';
+
+            return $this->record($upline, $amount, 'course_referral', $note, [
+                'course_enrollment_id' => $enrollment->id, 'source_user_id' => $student->id, 'level' => $level,
+            ]);
+        });
+    }
+
+    /** Takes back course commissions when an approved enrollment is cancelled/refunded. Balance may go negative. */
+    public function reverseCourseReferral(CourseEnrollment $enrollment): void
+    {
+        if (WalletTransaction::where('course_enrollment_id', $enrollment->id)->where('type', 'course_reversal')->exists()) {
+            return;
+        }
+        $credits = WalletTransaction::where('course_enrollment_id', $enrollment->id)->where('type', 'course_referral')->get();
+        foreach ($credits as $tx) {
+            $this->record($tx->user, -1 * (float) $tx->amount, 'course_reversal', 'কোর্স ভর্তি বাতিল', [
+                'course_enrollment_id' => $enrollment->id, 'source_user_id' => $tx->source_user_id, 'level' => $tx->level,
+            ]);
+        }
     }
 
     /** Admin adds (+) or removes/pays out (-) money. */

@@ -31,6 +31,9 @@
 
             <nav class="ml-auto hidden items-center gap-2 md:flex">
                 <a href="{{ route('products.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">সব পণ্য</a>
+                @if($settings['courses_enabled'] ?? true)
+                    <a href="{{ auth()->check() && auth()->user()->isCustomer() ? route('learn.index') : route('courses.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">📚 কোর্স</a>
+                @endif
                 @auth
                     @if(auth()->user()->isBackoffice())
                         <a href="/admin" class="px-3 py-2 font-medium hover:text-brand-700">অ্যাডমিন প্যানেল</a>
@@ -59,6 +62,13 @@
             </form>
             <div class="flex flex-col gap-1">
                 <a href="{{ route('products.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">সব পণ্য</a>
+                @if($settings['courses_enabled'] ?? true)
+                    <a href="{{ route('courses.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">📚 সব কোর্স</a>
+                    @if(auth()->check() && auth()->user()->isCustomer())
+                        <a href="{{ route('learn.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🎓 আমার কোর্স</a>
+                        <a href="{{ route('partner.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🤝 পার্টনার ও টিম</a>
+                    @endif
+                @endif
                 @auth
                     @if(auth()->user()->isBackoffice())
                         <a href="/admin" class="rounded-lg px-3 py-2 hover:bg-gray-100">অ্যাডমিন প্যানেল</a>
@@ -121,5 +131,6 @@
             </div>
         </div>
     </footer>
+    @stack('scripts')
 </body>
 </html>
