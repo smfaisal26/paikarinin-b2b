@@ -17,7 +17,7 @@
     <div class="card mb-6 p-4 text-sm">
         <p>আপনার রেফারেল কোড: <strong>{{ \App\Support\Phone::local($user->phone) ?? $user->phone }}</strong> (রেজিস্ট্রেশনের সময় এই মোবাইল নম্বর রেফারেন্স হিসেবে দিতে বলুন)</p>
         <p class="mt-2 text-gray-600">
-            আপনার রেফার করা কাস্টমারের অর্ডারে {{ number_format($orderPercents[1] ?? 0, 2) }}%, কোর্স ফি-তে {{ number_format($coursePercents[1] ?? 0, 2) }}% কমিশন।
+            আপনার রেফার করা কাস্টমারের অর্ডারে {{ number_format($orderPercents[1] ?? 0, 2) }}%, SKILL - ফি-তে {{ number_format($coursePercents[1] ?? 0, 2) }}% কমিশন।
             @if($user->isPartner()) সাথে রেফারেল বোনাসও পাবেন। @endif
         </p>
     </div>
