@@ -19,13 +19,13 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'slug', 'sku', 'short_description', 'description', 'unit',
         'base_price', 'mrp', 'moq', 'order_step', 'stock_qty', 'track_stock', 'image', 'gallery',
-        'is_active', 'is_featured', 'vendor_id', 'approval_status', 'rejection_reason', 'approved_at', 'approved_by',
+        'is_active', 'is_featured', 'vendor_id', 'commission_percent', 'approval_status', 'rejection_reason', 'approved_at', 'approved_by',
     ];
 
     public const APPROVAL = ['approved' => 'অনুমোদিত', 'pending' => 'অনুমোদনের অপেক্ষায়', 'rejected' => 'বাতিল'];
 
     /** Fields whose change by a vendor sends the product back for approval (stock is not one). */
-    public const REVIEW_FIELDS = ['name', 'category_id', 'short_description', 'description', 'unit', 'base_price', 'mrp', 'moq', 'order_step', 'image', 'gallery'];
+    public const REVIEW_FIELDS = ['name', 'category_id', 'short_description', 'description', 'unit', 'base_price', 'mrp', 'moq', 'order_step', 'image', 'gallery', 'commission_percent'];
 
     protected function casts(): array
     {
@@ -40,6 +40,7 @@ class Product extends Model
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
             'vendor_id' => 'integer',
+            'commission_percent' => 'decimal:2',
             'approved_at' => 'datetime',
         ];
     }
@@ -97,6 +98,16 @@ class Product extends Model
             $this->stock_qty = (int) $this->variants()->sum('stock_qty');
             $this->saveQuietly();
         }
+    }
+
+    /** Commission % on this product: its own rate, else the vendor's default. Null for Paikarinin's own products. */
+    public function commissionRate(): ?float
+    {
+        if ($this->vendor_id === null) {
+            return null;
+        }
+
+        return $this->commission_percent !== null ? (float) $this->commission_percent : $this->vendor?->commissionPercent();
     }
 
     /** Visible and orderable: active, approved, and its vendor (if any) is active. */

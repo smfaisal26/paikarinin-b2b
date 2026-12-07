@@ -27,7 +27,7 @@ class VendorStats extends StatsOverviewWidget
             Stat::make('নতুন অর্ডার', $newOrders)->color($newOrders ? 'warning' : 'success')
                 ->url(route('filament.vendor.resources.orders.index')),
             Stat::make('এই মাসের বিক্রি (কমিশন বাদে)', '৳'.number_format((float) (clone $month)->sum('amount'), 0))
-                ->description('মোট বিক্রি ৳'.number_format((float) (clone $month)->sum('gross'), 0).' · কমিশন '.$vendor?->commissionPercent().'%'),
+                ->description('মোট বিক্রি ৳'.number_format((float) (clone $month)->sum('gross'), 0).' · ডিফল্ট কমিশন '.$vendor?->commissionPercent().'%'),
             Stat::make('আপনার পাওনা', '৳'.number_format((float) $vendor?->balance, 0))->color('success')
                 ->url(route('filament.vendor.resources.account.index')),
             Stat::make('অনুমোদনের অপেক্ষায় পণ্য', $pending)->color($pending ? 'warning' : 'gray')

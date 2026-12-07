@@ -86,6 +86,9 @@ class ProductResource extends Resource
                 TextInput::make('mrp')->label('খুচরা মূল্য (MRP)')->prefix('৳')->numeric()->minValue(0),
                 TextInput::make('moq')->label('সর্বনিম্ন অর্ডার (MOQ)')->numeric()->integer()->minValue(1)->default(1)->required(),
                 TextInput::make('order_step')->label('অর্ডারের গুণিতক')->numeric()->integer()->minValue(1)->default(1),
+                TextInput::make('commission_percent')->label('এই পণ্যের কমিশন %')->numeric()->minValue(0)->maxValue(100)->suffix('%')
+                    ->placeholder(fn () => (string) auth()->user()->vendor?->commissionPercent())
+                    ->helperText(fn () => 'খালি রাখলে আপনার ডিফল্ট কমিশন '.auth()->user()->vendor?->commissionPercent().'% প্রযোজ্য হবে।'),
             ]),
             Section::make('স্টক')->columnSpan(1)->schema([
                 Toggle::make('track_stock')->label('স্টক হিসাব রাখবে')->default(true)->live(),
@@ -108,6 +111,9 @@ class ProductResource extends Resource
                 TextColumn::make('name')->label('নাম')->searchable()->limit(40),
                 TextColumn::make('sku')->label('SKU')->searchable(),
                 TextColumn::make('base_price')->label('দাম')->money('BDT')->sortable(),
+                TextColumn::make('commission_percent')->label('কমিশন')
+                    ->state(fn (Product $r) => $r->commissionRate().'%')
+                    ->description(fn (Product $r) => $r->commission_percent === null ? 'ডিফল্ট' : null),
                 TextColumn::make('stock_qty')->label('স্টক')->sortable()
                     ->color(fn (Product $r) => $r->track_stock && $r->stock_qty <= 0 ? 'danger' : null),
                 TextColumn::make('approval_status')->label('অনুমোদন')->badge()

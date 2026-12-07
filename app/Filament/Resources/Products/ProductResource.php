@@ -96,7 +96,9 @@ class ProductResource extends Resource
             ]),
 
             Section::make('স্ট্যাটাস')->columnSpan(1)->schema([
-                Select::make('vendor_id')->label('ভেন্ডর (খালি = Paikarinin নিজের)')->relationship('vendor', 'name')->searchable()->preload(),
+                Select::make('vendor_id')->label('ভেন্ডর (খালি = Paikarinin নিজের)')->relationship('vendor', 'name')->searchable()->preload()->live(),
+                TextInput::make('commission_percent')->label('এই পণ্যের কমিশন %')->numeric()->minValue(0)->maxValue(100)->suffix('%')
+                    ->helperText('খালি = ভেন্ডরের ডিফল্ট কমিশন')->visible(fn ($get) => filled($get('vendor_id'))),
                 TextEntry::make('approval_status')->label('অনুমোদন')->badge()->visibleOn('edit')
                     ->formatStateUsing(fn (?string $state) => Product::APPROVAL[$state] ?? $state)
                     ->color(fn (?string $state) => ProductParts::approvalColor((string) $state))

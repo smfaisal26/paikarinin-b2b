@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Filament\Resources\Products\Pages\ListProducts as AdminListProducts;
 use App\Filament\Resources\Vendors\Pages\EditVendor;
+use App\Filament\Vendor\Pages\VendorProfile;
 use App\Filament\Vendor\Resources\Orders\Pages\ListVendorOrders;
 use App\Filament\Vendor\Resources\Orders\Pages\ViewVendorOrder;
 use App\Filament\Vendor\Resources\Products\Pages\CreateProduct as VendorCreateProduct;
@@ -24,6 +25,7 @@ use App\Services\VendorService;
 use App\Support\Permissions;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -322,5 +324,34 @@ class VendorPanelTest extends TestCase
     {
         $this->post(route('vendor.register'), ['shop_name' => 'X'])->assertSessionHasErrors(['name', 'phone', 'email', 'pickup_address', 'password', 'terms']);
         $this->assertSame(0, Vendor::count());
+    }
+
+    public function test_per_product_commission_and_profile_password_change(): void
+    {
+        [$vendor, $vu] = $this->vendor(['commission_percent' => 10]);
+        $this->inVendorPanel($vu);
+        Livewire::test(VendorCreateProduct::class)->fillForm([
+            'name' => 'কমিশন পণ্য', 'sku' => 'COM-1', 'unit' => 'পিস', 'base_price' => 100, 'moq' => 1, 'order_step' => 1,
+            'track_stock' => true, 'stock_qty' => 10, 'is_active' => true, 'commission_percent' => 5,
+        ])->call('create')->assertHasNoFormErrors();
+        $p = Product::where('sku', 'COM-1')->firstOrFail();
+        $this->assertEquals(5, $p->commissionRate());
+        $p->update(['approval_status' => 'approved']);
+
+        $plain = $this->vendorProduct($vendor);
+        $this->assertEquals(10, $plain->commissionRate());
+
+        $order = app(OrderService::class)->place(User::factory()->create(), [['product_id' => $p->id, 'quantity' => 2]], $this->ship, PaymentMethod::Cod);
+        $this->assertEquals(5, $order->items->first()->commission_percent);
+        app(VendorService::class)->creditSales($order);
+        $gross = (float) $order->items->first()->line_total;
+        $this->assertEquals(round($gross * 0.95, 2), $vendor->fresh()->balance);
+
+        // profile page shows default commission and changes password
+        $this->get('/vendor/profile')->assertOk()->assertSee('10%')->assertSee('পাসওয়ার্ড পরিবর্তন');
+        Livewire::test(VendorProfile::class)
+            ->fillForm(['password' => 'newpass123', 'passwordConfirmation' => 'newpass123', 'currentPassword' => 'password'])
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertTrue(Hash::check('newpass123', $vu->fresh()->password));
     }
 }

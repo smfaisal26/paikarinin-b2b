@@ -2,15 +2,18 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Vendor\Pages\VendorProfile;
 use App\Filament\Vendor\Widgets\VendorStats;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -25,6 +28,12 @@ class VendorPanelProvider extends PanelProvider
         return $panel
             ->id('vendor')
             ->path('vendor')
+            ->profile(VendorProfile::class, isSimple: false)
+            ->navigationItems([
+                NavigationItem::make('ভেন্ডর প্রোফাইল')->icon(Heroicon::OutlinedUserCircle)->sort(9)
+                    ->url(fn () => route('filament.vendor.auth.profile'))
+                    ->isActiveWhen(fn () => request()->routeIs('filament.vendor.auth.profile')),
+            ])
             ->login()
             ->brandName('Paikarinin ভেন্ডর')
             ->brandLogo(fn () => asset('images/logo.png'))
