@@ -15,9 +15,9 @@ use Illuminate\Support\Str;
  */
 class AccountDeletionService
 {
-    public function delete(User $user): void
+    public function delete(User $user, bool $byAdmin = false): void
     {
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user, $byAdmin) {
             $id = $user->id;
             $user->tokens()->delete();
             $user->forceFill([
@@ -36,7 +36,7 @@ class AccountDeletionService
                 DB::table('sessions')->where('user_id', $id)->delete();
             }
 
-            Activity::log('account.deleted', "কাস্টমার অ্যাকাউন্ট #{$id} নিজে মুছে দিয়েছেন", $user);
+            Activity::log('account.deleted', $byAdmin ? "অ্যাডমিন কাস্টমার অ্যাকাউন্ট #{$id} মুছে দিয়েছেন (অর্ডার/হিসাব রাখা হয়েছে)" : "কাস্টমার অ্যাকাউন্ট #{$id} নিজে মুছে দিয়েছেন", $user);
         });
     }
 }

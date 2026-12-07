@@ -6,8 +6,10 @@ use App\Enums\Role;
 use App\Filament\Concerns\StaffCannotDelete;
 use App\Models\CustomerGroup;
 use App\Models\User;
+use App\Services\AccountDeletionService;
 use App\Services\PointService;
 use App\Services\WalletService;
+use App\Support\Activity;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -30,6 +32,8 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
@@ -185,8 +189,44 @@ class CustomerResource extends Resource
                     Action::make('resendVerification')->label('ভেরিফিকেশন ইমেইল পাঠান')->icon(Heroicon::OutlinedPaperAirplane)
                         ->visible(fn (User $r) => ! $r->hasVerifiedEmail())
                         ->action(fn (User $r) => $r->sendEmailVerificationNotification()),
+                    static::deleteCustomerAction(),
                 ]),
             ]);
+    }
+
+    /**
+     * Admin deletes a customer. No orders and no referrals: removed completely. Otherwise the
+     * account is closed and personal data erased, while orders, wallet and referral chain stay.
+     */
+    public static function deleteCustomerAction(): Action
+    {
+        $keepsHistory = fn (User $r) => $r->orders()->exists() || $r->referrals()->exists();
+
+        return Action::make('deleteCustomer')->label('ডিলিট')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn (User $r) => auth()->user()?->isAdmin() && $r->account_deleted_at === null)
+            ->requiresConfirmation()
+            ->modalHeading(fn (User $r) => "{$r->name} ডিলিট করবেন?")
+            ->modalDescription(fn (User $r) => $keepsHistory($r)
+                ? 'এই কাস্টমারের অর্ডার বা রেফারেল আছে, তাই হিসাব ঠিক রাখতে অর্ডারগুলো থাকবে। কিন্তু অ্যাকাউন্ট বন্ধ হবে আর নাম, ফোন, ইমেইল, ঠিকানা মুছে যাবে। এটা আর ফেরানো যাবে না।'
+                : 'কাস্টমার পুরোপুরি মুছে যাবে। এটা আর ফেরানো যাবে না।')
+            ->modalSubmitActionLabel('হ্যাঁ, ডিলিট করুন')
+            ->action(function (User $record) use ($keepsHistory) {
+                abort_unless(auth()->user()?->isAdmin() && $record->isCustomer(), 403);
+                $name = $record->name;
+                $hard = ! $keepsHistory($record);
+                if ($hard) {
+                    try {
+                        DB::transaction(fn () => $record->delete());
+                        Activity::log('customer.deleted', "অ্যাডমিন কাস্টমার {$name} (#{$record->id}) পুরোপুরি মুছে দিয়েছেন");
+                    } catch (QueryException) {
+                        $hard = false; // linked records (points, claims, courses…): keep them, erase the person
+                    }
+                }
+                if (! $hard) {
+                    app(AccountDeletionService::class)->delete($record->fresh(), byAdmin: true);
+                }
+                Notification::make()->title("{$name} ডিলিট হয়েছে")->success()->send();
+            });
     }
 
     public static function getPages(): array
