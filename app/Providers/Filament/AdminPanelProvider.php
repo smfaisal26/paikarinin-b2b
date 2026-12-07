@@ -10,6 +10,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -40,6 +41,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('Hind Siliguri')
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('15rem')
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.compact-sidebar'))
             ->navigationGroups(['অর্ডার', 'ক্যাটালগ', 'ভেন্ডর', 'কাস্টমার', 'পয়েন্ট', 'সেটিংস'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
