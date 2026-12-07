@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Courier\SteadfastService;
 use App\Services\OrderService;
+use App\Services\WalletService;
 use App\Support\Settings;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -176,6 +177,13 @@ class RegressionTest extends TestCase
         $this->assertNull($buyer->phone);
         $this->assertStringNotContainsString('Rahim', $buyer->name);
         $this->assertTrue($order->fresh()->exists);
+
+        // wallet history keeps the record
+        $earner = User::factory()->create(['name' => 'Wallet Jamal']);
+        app(WalletService::class)->adjust($earner, 50, 'bonus');
+        Livewire::test(ListCustomers::class)->callTableAction('deleteCustomer', $earner);
+        $this->assertNotNull(User::find($earner->id)?->account_deleted_at);
+        $this->assertDatabaseHas('wallet_transactions', ['user_id' => $earner->id]);
 
         // staff cannot
         $this->actingAs(User::factory()->staff()->create());

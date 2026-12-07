@@ -55,6 +55,7 @@ class SmsService
         }
 
         $body = mb_substr((string) $response->body(), 0, 500);
+        Log::info('SMS gateway reply', ['status' => $response->status(), 'body' => $body]);
         $expect = trim((string) Settings::get('sms_success_text'));
         if ($response->failed() || ($expect !== '' && ! str_contains($body, $expect))) {
             Log::warning('SMS gateway rejected', ['status' => $response->status(), 'body' => $body]);
