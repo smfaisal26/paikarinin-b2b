@@ -68,7 +68,7 @@
                                     <label class="label">ট্রানজেকশন আইডি (TrxID)</label>
                                     <input name="trx_id" value="{{ old('trx_id') }}" class="input" placeholder="যেমন 8N7A6B5C4D" required>
                                 </div>
-                                <button class="btn-primary w-full">ভর্তির আবেদন করুন (৳{{ number_format((float) $course->fee) }})</button>
+                                <button class="btn-primary w-full">এনরোল করুন (৳{{ number_format((float) $course->fee) }})</button>
                             </form>
                         @endif
                     @endguest
