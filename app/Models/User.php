@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Models\Concerns\LogsBackofficeChanges;
+use App\Services\Sms\OtpService;
 use App\Support\Phone;
 use App\Support\Settings;
 use Database\Factories\UserFactory;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
@@ -34,6 +37,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'account_deleted_at' => 'datetime',
             'approved_at' => 'datetime',
             'last_login_at' => 'datetime',
@@ -116,6 +120,21 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function isStaff(): bool
     {
         return $this->role === Role::Staff;
+    }
+
+    /** Sends the account verification: an SMS OTP when admin chose mobile verification, else the email link. */
+    public function sendEmailVerificationNotification(): void
+    {
+        if (OtpService::enabled()) {
+            try {
+                app(OtpService::class)->send($this);
+            } catch (ValidationException $e) {
+                Log::warning('OTP not sent to user '.$this->id.': '.collect($e->errors())->flatten()->first());
+            }
+
+            return;
+        }
+        parent::sendEmailVerificationNotification();
     }
 
     /** Customers who can't see prices yet: email not verified, or awaiting admin approval when that is on. */

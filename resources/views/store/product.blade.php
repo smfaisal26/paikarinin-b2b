@@ -97,7 +97,7 @@
                             <a href="{{ route('register') }}" class="btn-outline flex-1">রেজিস্টার</a>
                         @else
                             @if(! auth()->user()->hasVerifiedEmail())
-                                <a href="{{ route('verification.notice') }}" class="btn-primary flex-1">ইমেইল ভেরিফাই করুন</a>
+                                <a href="{{ route('verification.notice') }}" class="btn-primary flex-1">অ্যাকাউন্ট ভেরিফাই করুন</a>
                             @endif
                         @endguest
                     </div>

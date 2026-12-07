@@ -22,7 +22,8 @@ class UserResource extends JsonResource
             'city' => $this->city,
             'role' => $this->role->value,
             'customer_group' => $this->customerGroup?->name,
-            'email_verified' => $this->hasVerifiedEmail(),
+            'email_verified' => $this->hasVerifiedEmail(), // true = account verified (email link or mobile OTP)
+            'phone_verified' => $this->phone_verified_at !== null,
             'can_view_prices' => $this->canViewPrices(),
         ];
     }

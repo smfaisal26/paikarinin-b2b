@@ -81,7 +81,7 @@
     @auth
         @if(auth()->user()->isCustomer() && ! auth()->user()->hasVerifiedEmail())
             <div class="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">
-                পাইকারি দাম দেখতে ইমেইল ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a>
+                পাইকারি দাম দেখতে অ্যাকাউন্ট ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a>
             </div>
         @endif
     @endauth

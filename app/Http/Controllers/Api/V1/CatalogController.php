@@ -53,7 +53,7 @@ class CatalogController extends Controller
     public function settings(): JsonResponse
     {
         return response()->json(['data' => collect(Settings::all())->only([
-            'site_name', 'site_phone', 'site_email', 'site_address', 'currency_symbol', 'product_units',
+            'site_name', 'site_phone', 'site_email', 'site_address', 'currency_symbol', 'product_units', 'verification_method',
         ])]);
     }
 }

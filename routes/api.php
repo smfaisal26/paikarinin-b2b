@@ -26,6 +26,8 @@ Route::prefix('v1')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::post('delete-account', [AuthController::class, 'deleteAccount'])->middleware('throttle:6,1');
         Route::post('email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1');
+        Route::post('verification/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1');
+        Route::post('otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
     });
 
     Route::middleware(['auth:sanctum', 'verified'])->group(function () {

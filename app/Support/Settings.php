@@ -30,6 +30,15 @@ class Settings
         'referral_level_1' => 0.5,
         'referral_level_2' => 0.25,
         'referral_level_3' => 0.25,
+        // Account verification: 'email' (link) or 'sms' (mobile OTP via the admin's own SMS gateway)
+        'verification_method' => 'email',
+        'sms_api_url' => '',
+        'sms_method' => 'GET',
+        'sms_api_key' => '',
+        'sms_sender_id' => '',
+        'sms_number_format' => '880',
+        'sms_success_text' => '',
+        'sms_otp_message' => 'আপনার Paikarinin ভেরিফিকেশন কোড: {code}। কোডটি ১০ মিনিট কার্যকর থাকবে, কাউকে বলবেন না।',
         'vendor_commission_default' => 10, // % kept by Paikarinin from vendor sales
         'invoice_shipping_note' => 'ডেলিভারি চার্জ পণ্যের ওজনের উপর পরিবর্তন হতে পারে।',
         'fb_pixel_id' => '',
@@ -38,7 +47,7 @@ class Settings
         'product_units' => ['পিস', 'লিটার', 'গ্রাম', 'কেজি'],
         'customer_approval_required' => false,
         'guest_price_message' => 'পাইকারি দাম দেখতে লগইন করুন',
-        'unverified_price_message' => 'দাম দেখতে আপনার ইমেইল ভেরিফাই করুন',
+        'unverified_price_message' => 'দাম দেখতে আপনার অ্যাকাউন্ট ভেরিফাই করুন',
         'pending_approval_message' => 'আপনার অ্যাকাউন্ট অনুমোদনের অপেক্ষায় আছে',
         // Orders
         'payment_methods' => ['cod'],
@@ -59,7 +68,7 @@ class Settings
     ];
 
     /** Stored encrypted at rest and never written to the activity log. */
-    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token'];
+    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token', 'sms_api_key'];
 
     public static function all(): array
     {

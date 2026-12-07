@@ -40,6 +40,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
+    Route::post('/email/verify-otp', [EmailVerificationController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('verification.otp');
+    Route::post('/email/verify-phone', [EmailVerificationController::class, 'changePhone'])->middleware('throttle:6,1')->name('verification.phone');
 
     Route::get('/products/{product}/images', [StorefrontController::class, 'images'])->middleware('throttle:30,1')->name('products.images');
     Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');

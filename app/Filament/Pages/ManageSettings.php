@@ -5,10 +5,13 @@ namespace App\Filament\Pages;
 use App\Enums\PaymentMethod;
 use App\Filament\Concerns\AdminOnly;
 use App\Services\Courier\SteadfastService;
+use App\Services\Sms\SmsService;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -62,11 +65,30 @@ class ManageSettings extends Page
                 TagsInput::make('product_units')->label('পণ্যের একক')->columnSpanFull()->required()
                     ->helperText('নতুন একক লিখে Enter চাপুন। পণ্য যোগ করার সময় এখান থেকে বেছে নেওয়া যাবে।'),
             ]),
+            Section::make('অ্যাকাউন্ট ভেরিফিকেশন ও SMS')->columns(2)
+                ->description('নতুন কাস্টমার কীভাবে অ্যাকাউন্ট ভেরিফাই করবে বেছে নিন। মোবাইল OTP চালু করলে নিচে আপনার SMS কোম্পানির API তথ্য বসিয়ে সেভ করুন, তারপর উপরের "SMS টেস্ট" বাটনে চেক করুন।')
+                ->schema([
+                    Radio::make('verification_method')->label('ভেরিফিকেশন পদ্ধতি')->columnSpanFull()->inline()->required()
+                        ->options(['email' => 'ইমেইলে লিংক', 'sms' => 'মোবাইলে OTP (SMS)']),
+                    TextInput::make('sms_api_url')->label('SMS API URL')->columnSpanFull()->maxLength(1000)
+                        ->placeholder('https://example.com/api/smsapi?api_key={api_key}&senderid={sender_id}&number={number}&message={message}')
+                        ->helperText('SMS কোম্পানির দেওয়া লিংকটা বসান। নাম্বার, মেসেজ, API Key আর Sender ID-এর জায়গায় লিখুন {number}, {message}, {api_key}, {sender_id}।'),
+                    TextInput::make('sms_api_key')->label('API Key')->password()->revealable()->autocomplete('new-password')
+                        ->placeholder(fn () => filled(Settings::get('sms_api_key')) ? '•••••• সেভ করা আছে (বদলাতে নতুন দিন)' : 'API Key দিন'),
+                    TextInput::make('sms_sender_id')->label('Sender ID')->maxLength(100),
+                    Select::make('sms_method')->label('পাঠানোর ধরন')->options(['GET' => 'GET (সাধারণত এটাই)', 'POST' => 'POST'])->required(),
+                    Select::make('sms_number_format')->label('নাম্বারের ফরম্যাট')->required()
+                        ->options(['880' => '8801XXXXXXXXX', '01' => '01XXXXXXXXX']),
+                    TextInput::make('sms_success_text')->label('সফল হলে উত্তরে যে লেখা থাকে (ঐচ্ছিক)')
+                        ->helperText('যেমন: success বা 202। খালি রাখলে শুধু সার্ভারের উত্তর ঠিক আছে কিনা দেখা হবে।'),
+                    Textarea::make('sms_otp_message')->label('OTP মেসেজ')->rows(2)->required()->columnSpanFull()
+                        ->helperText('{code} এর জায়গায় ৬ সংখ্যার কোড বসবে।'),
+                ]),
             Section::make('দাম দেখার নিয়ম')->schema([
-                Toggle::make('customer_approval_required')->label('ইমেইল ভেরিফাইয়ের পর অ্যাডমিন অনুমোদনও লাগবে')
-                    ->helperText('চালু করলে নতুন কাস্টমার শুধু ইমেইল ভেরিফাই করে দাম দেখতে পারবে না, অ্যাডমিনকে "অনুমোদন" দিতে হবে।'),
+                Toggle::make('customer_approval_required')->label('অ্যাকাউন্ট ভেরিফাইয়ের পর অ্যাডমিন অনুমোদনও লাগবে')
+                    ->helperText('চালু করলে নতুন কাস্টমার শুধু ভেরিফাই করে দাম দেখতে পারবে না, অ্যাডমিনকে "অনুমোদন" দিতে হবে।'),
                 TextInput::make('guest_price_message')->label('গেস্টদের জন্য মেসেজ')->required(),
-                TextInput::make('unverified_price_message')->label('ইমেইল ভেরিফাই না করাদের জন্য মেসেজ')->required(),
+                TextInput::make('unverified_price_message')->label('ভেরিফাই না করাদের জন্য মেসেজ')->required(),
                 TextInput::make('pending_approval_message')->label('অনুমোদনের অপেক্ষায় থাকাদের জন্য মেসেজ')->required(),
             ]),
             Section::make('অর্ডার ও ডেলিভারি')->columns(2)->schema([
@@ -152,6 +174,17 @@ class ManageSettings extends Page
                         Notification::make()->title('Steadfast কানেক্টেড ✔')->body('ব্যালেন্স: ৳'.number_format($balance, 2))->success()->send();
                     } catch (\RuntimeException $e) {
                         Notification::make()->title('কানেক্ট হয়নি')->body($e->getMessage())->danger()->send();
+                    }
+                }),
+            Action::make('testSms')->label('SMS টেস্ট')->icon(Heroicon::OutlinedChatBubbleLeftEllipsis)->color('gray')
+                ->schema([TextInput::make('phone')->label('কোন নাম্বারে টেস্ট SMS যাবে')->tel()->required()->regex('/^(\+?88)?01[3-9]\d{8}$/')])
+                ->modalDescription('আগে SMS তথ্য সেভ করুন, তারপর টেস্ট করুন।')
+                ->action(function (array $data) {
+                    try {
+                        $reply = app(SmsService::class)->send($data['phone'], 'Paikarinin টেস্ট SMS: SMS সেটআপ ঠিক আছে।');
+                        Notification::make()->title('SMS পাঠানো হয়েছে ✔')->body('গেটওয়ের উত্তর: '.Str::limit($reply, 200))->success()->send();
+                    } catch (\RuntimeException $e) {
+                        Notification::make()->title('SMS যায়নি')->body($e->getMessage())->danger()->persistent()->send();
                     }
                 }),
             Action::make('newWebhookToken')->label('নতুন Webhook টোকেন')->icon(Heroicon::OutlinedKey)->color('gray')
