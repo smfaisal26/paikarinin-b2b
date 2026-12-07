@@ -29,9 +29,6 @@
             <div class="card sticky top-24 p-5">
                 <p class="text-3xl font-bold text-brand-700">{{ $course->isFree() ? 'ফ্রি' : '৳'.number_format((float) $course->fee) }}</p>
                 <p class="mt-1 text-sm text-gray-600">মেয়াদ: {{ $course->durationLabel() }} · {{ $course->days->count() }} দিনের ক্লাস</p>
-                @if($course->makes_partner)
-                    <p class="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">ভর্তি হলে আপনি পার্টনার হবেন: অর্ডার ও কোর্স রেফারেলে ৩ ধাপে কমিশন।</p>
-                @endif
 
                 <div class="mt-4">
                     @guest
