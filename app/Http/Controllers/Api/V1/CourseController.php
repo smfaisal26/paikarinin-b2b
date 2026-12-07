@@ -154,9 +154,10 @@ class CourseController extends Controller
             'wallet_balance' => (float) $user->wallet_balance,
             'order_percent_a' => (float) ($wallet->percents()[1] ?? 0),
             'course_percent_a' => (float) ($wallet->percents('course_referral_level_')[1] ?? 0),
-            'team' => collect([1, 2, 3])->mapWithKeys(fn ($l) => [$l => ($team[$l] ?? collect())->map(fn (User $m) => [
-                'name' => $m->name, 'is_partner' => $m->partner_since !== null, 'joined' => $m->created_at?->toDateString(),
-            ])->values()]),
+            // Only direct referrals are shown; upper levels stay private.
+            'team' => ($team[1] ?? collect())->map(fn (User $m) => [
+                'name' => $m->name, 'joined' => $m->created_at?->toDateString(),
+            ])->values(),
         ]]);
     }
 
