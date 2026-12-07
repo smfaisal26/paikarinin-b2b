@@ -300,7 +300,7 @@ class VendorPanelTest extends TestCase
 
     public function test_public_vendor_registration_is_auto_approved(): void
     {
-        $this->get('/')->assertSee('ভেন্ডর হিসেবে যোগ দিন');
+        $this->get('/')->assertSee('VENDOR REGISTRATION')->assertSee('VENDOR LOGIN');
         $this->get(route('vendor.register'))->assertOk();
         $this->post(route('vendor.register'), [
             'shop_name' => 'রহিম ট্রেডার্স', 'name' => 'Rahim', 'phone' => '01712345678', 'email' => 'Rahim@Example.com',
