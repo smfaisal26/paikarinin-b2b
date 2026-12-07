@@ -18,7 +18,7 @@ Route::get('/account/delete', [PageController::class, 'deleteAccount'])->name('a
 Route::delete('/account/delete', [PageController::class, 'destroyAccount'])->middleware(['auth', 'throttle:6,1'])->name('account.destroy');
 Route::get('/products', [StorefrontController::class, 'products'])->name('products.index');
 Route::get('/products/{product}', [StorefrontController::class, 'show'])->name('products.show');
-Route::get('/products/{product}/quote', [StorefrontController::class, 'quote'])->name('products.quote')->middleware('throttle:60,1');
+Route::get('/products/{product}/quote/{variant?}', [StorefrontController::class, 'quote'])->name('products.quote')->middleware('throttle:60,1');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');

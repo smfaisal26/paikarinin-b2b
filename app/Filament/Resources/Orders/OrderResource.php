@@ -8,7 +8,9 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
+use App\Models\VendorOrder;
 use App\Services\Courier\SteadfastService;
 use App\Services\OrderService;
 use App\Services\PricingService;
@@ -111,14 +113,23 @@ class OrderResource extends Resource
                 Textarea::make('admin_note')->label('অভ্যন্তরীণ নোট')->rows(2),
             ]),
             Section::make('পণ্য')->columnSpanFull()->schema([
-                Repeater::make('items')->hiddenLabel()->minItems(1)->defaultItems(1)->columns(3)->addActionLabel('পণ্য যোগ করুন')
+                Repeater::make('items')->hiddenLabel()->minItems(1)->defaultItems(1)->columns(4)->addActionLabel('পণ্য যোগ করুন')
                     ->schema([
                         Select::make('product_id')->label('পণ্য')->required()->searchable()->columnSpan(2)
                             ->getSearchResultsUsing(fn (string $search) => Product::active()->search($search)->limit(30)->get()
                                 ->mapWithKeys(fn (Product $p) => [$p->id => "{$p->name} [{$p->sku}] — স্টক {$p->stock_qty}, MOQ {$p->moq}"]))
                             ->getOptionLabelUsing(fn ($value) => Product::find($value)?->name)
                             ->live()
-                            ->afterStateUpdated(fn (Set $set, $state) => $set('quantity', Product::find($state)?->moq ?? 1)),
+                            ->afterStateUpdated(function (Set $set, $state) {
+                                $set('quantity', Product::find($state)?->moq ?? 1);
+                                $set('variant_id', null);
+                            }),
+                        Select::make('variant_id')->label('ভ্যারিয়েশন')
+                            ->options(fn (Get $get) => ProductVariant::where('product_id', (int) $get('product_id'))->where('is_active', true)->orderBy('sort')->get()
+                                ->mapWithKeys(fn (ProductVariant $v) => [$v->id => "{$v->name} (স্টক {$v->stock_qty})"]))
+                            ->visible(fn (Get $get) => filled($get('product_id')) && ProductVariant::where('product_id', (int) $get('product_id'))->exists())
+                            ->required(fn (Get $get) => ProductVariant::where('product_id', (int) $get('product_id'))->where('is_active', true)->exists())
+                            ->live(),
                         TextInput::make('quantity')->label('পরিমাণ')->numeric()->integer()->minValue(1)->required(),
                     ]),
             ]),
@@ -148,11 +159,13 @@ class OrderResource extends Resource
             Section::make('পণ্য')->columnSpan(2)->schema([
                 RepeatableEntry::make('items')->hiddenLabel()->table([
                     TableColumn::make('পণ্য'),
+                    TableColumn::make('ভেন্ডর'),
                     TableColumn::make('পরিমাণ'),
                     TableColumn::make('দর'),
                     TableColumn::make('মোট'),
                 ])->schema([
-                    TextEntry::make('product_name')->label('পণ্য'),
+                    TextEntry::make('product_name')->label('পণ্য')->formatStateUsing(fn ($record) => $record->displayName()),
+                    TextEntry::make('vendor.name')->label('ভেন্ডর')->placeholder('—'),
                     TextEntry::make('quantity')->label('পরিমাণ')->suffix(fn ($record) => ' '.$record->unit),
                     TextEntry::make('unit_price')->label('দর')->formatStateUsing($money),
                     TextEntry::make('line_total')->label('মোট')->formatStateUsing($money),
@@ -161,6 +174,15 @@ class OrderResource extends Resource
                     TextEntry::make('subtotal')->label('সাবটোটাল')->formatStateUsing($money),
                     TextEntry::make('discount')->label('ছাড়')->formatStateUsing($money),
                     TextEntry::make('shipping_charge')->label('ডেলিভারি চার্জ')->formatStateUsing($money),
+                ]),
+            ]),
+            Section::make('ভেন্ডর প্যাকিং')->columnSpan(1)->visible(fn (Order $r) => $r->vendorOrders()->exists())->schema([
+                RepeatableEntry::make('vendorOrders')->hiddenLabel()->schema([
+                    TextEntry::make('vendor.name')->hiddenLabel()->weight('bold'),
+                    TextEntry::make('status')->hiddenLabel()->badge()
+                        ->formatStateUsing(fn (string $state) => VendorOrder::STATUSES[$state] ?? $state)
+                        ->color(fn (string $state) => VendorOrder::COLORS[$state] ?? 'gray'),
+                    TextEntry::make('packing_note')->hiddenLabel()->placeholder('—'),
                 ]),
             ]),
             Section::make('কুরিয়ার')->columnSpan(1)->visible(fn (Order $r) => $r->sentToCourier())->schema([
@@ -281,7 +303,7 @@ class OrderResource extends Resource
     public static function steadfastSendAction(): Action
     {
         return Action::make('sendSteadfast')->label('Steadfast-এ পাঠান')->icon(Heroicon::OutlinedTruck)->color('primary')
-            ->visible(fn (Order $record) => app(SteadfastService::class)->canSend($record))
+            ->visible(fn (Order $record) => app(SteadfastService::class)->canSend($record) && auth()->user()?->hasPermission('orders.courier'))
             ->schema(fn (Order $record) => [
                 TextInput::make('cod_amount')->label('COD (কুরিয়ার যে টাকা তুলবে)')->numeric()->minValue(0)->required()
                     ->default((float) $record->due_amount),
@@ -301,7 +323,7 @@ class OrderResource extends Resource
     public static function steadfastRefreshAction(): Action
     {
         return Action::make('refreshSteadfast')->label('কুরিয়ার স্ট্যাটাস আপডেট')->icon(Heroicon::OutlinedArrowPath)->color('gray')
-            ->visible(fn (Order $record) => $record->courier === 'steadfast' && app(SteadfastService::class)->isConfigured())
+            ->visible(fn (Order $record) => $record->courier === 'steadfast' && app(SteadfastService::class)->isConfigured() && auth()->user()?->hasPermission('orders.courier'))
             ->action(function (Order $record, Action $action) {
                 try {
                     $o = app(SteadfastService::class)->refresh($record);
@@ -320,7 +342,7 @@ class OrderResource extends Resource
             ->visible(fn (Order $record) => $record->status->isEditable())
             ->modalWidth('5xl')
             ->fillForm(fn (Order $record) => [
-                'items' => $record->items->map(fn ($i) => ['product_id' => $i->product_id, 'quantity' => $i->quantity, 'unit_price' => (float) $i->unit_price])->all(),
+                'items' => $record->items->map(fn ($i) => ['product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'quantity' => $i->quantity, 'unit_price' => (float) $i->unit_price])->all(),
                 'discount' => (float) $record->discount,
                 'shipping_charge' => (float) $record->shipping_charge,
                 'shipping_name' => $record->shipping_name,
@@ -334,7 +356,7 @@ class OrderResource extends Resource
                 TextEntry::make('courier_warning')->hiddenLabel()->color('danger')
                     ->state('এই অর্ডার কুরিয়ারে পাঠানো হয়েছে। এখানে বদলালে কুরিয়ারের COD অ্যামাউন্ট নিজে থেকে বদলাবে না — Steadfast প্যানেলেও ঠিক করুন।')
                     ->visible($record->sentToCourier()),
-                Repeater::make('items')->label('পণ্য')->minItems(1)->columns(4)->addActionLabel('পণ্য যোগ করুন')
+                Repeater::make('items')->label('পণ্য')->minItems(1)->columns(5)->addActionLabel('পণ্য যোগ করুন')
                     ->schema([
                         Select::make('product_id')->label('পণ্য')->required()->searchable()->columnSpan(2)
                             ->getSearchResultsUsing(fn (string $search) => Product::active()->search($search)->limit(30)->get()
@@ -346,6 +368,20 @@ class OrderResource extends Resource
                                 $qty = max(1, (int) ($p?->moq ?? 1));
                                 $set('quantity', $qty);
                                 $set('unit_price', $p ? app(PricingService::class)->unitPrice($p, $record->customer?->pricingGroup(), $qty) : null);
+                                $set('variant_id', null);
+                            }),
+                        Select::make('variant_id')->label('ভ্যারিয়েশন')
+                            ->options(fn (Get $get) => ProductVariant::where('product_id', (int) $get('product_id'))->where('is_active', true)->orderBy('sort')->get()
+                                ->mapWithKeys(fn (ProductVariant $v) => [$v->id => "{$v->name} (স্টক {$v->stock_qty})"]))
+                            ->visible(fn (Get $get) => filled($get('product_id')) && ProductVariant::where('product_id', (int) $get('product_id'))->exists())
+                            ->required(fn (Get $get) => ProductVariant::where('product_id', (int) $get('product_id'))->where('is_active', true)->exists())
+                            ->live()
+                            ->afterStateUpdated(function (Get $get, Set $set, $state) use ($record) {
+                                $p = Product::with(['groupPrices', 'priceTiers'])->find($get('product_id'));
+                                $v = ProductVariant::find($state);
+                                if ($p && $v) {
+                                    $set('unit_price', app(PricingService::class)->unitPrice($p, $record->customer?->pricingGroup(), max(1, (int) $get('quantity')), $v));
+                                }
                             }),
                         TextInput::make('quantity')->label('পরিমাণ')->numeric()->integer()->minValue(1)->required(),
                         TextInput::make('unit_price')->label('দর (৳)')->numeric()->minValue(0)->required(),

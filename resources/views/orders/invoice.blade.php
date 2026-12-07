@@ -59,7 +59,7 @@
             <thead><tr><th>#</th><th>পণ্য</th><th>SKU</th><th class="r">পরিমাণ</th><th class="r">দর</th><th class="r">মোট</th></tr></thead>
             <tbody>
                 @foreach($order->items as $i => $item)
-                    <tr><td>{{ $i + 1 }}</td><td>{{ $item->product_name }}</td><td>{{ $item->sku }}</td><td class="r">{{ $item->quantity }} {{ $item->unit }}</td><td class="r">৳{{ number_format($item->unit_price, 2) }}</td><td class="r">৳{{ number_format($item->line_total, 2) }}</td></tr>
+                    <tr><td>{{ $i + 1 }}</td><td>{{ $item->displayName() }}</td><td>{{ $item->sku }}</td><td class="r">{{ $item->quantity }} {{ $item->unit }}</td><td class="r">৳{{ number_format($item->unit_price, 2) }}</td><td class="r">৳{{ number_format($item->line_total, 2) }}</td></tr>
                 @endforeach
             </tbody>
         </table>

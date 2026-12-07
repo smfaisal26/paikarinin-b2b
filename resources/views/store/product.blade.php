@@ -59,6 +59,23 @@
 
                         <form method="POST" action="{{ route('cart.add', $product) }}">
                         @csrf
+                        @if($product->activeVariants->isNotEmpty())
+                            <label class="label mt-4" for="variant_id">ভ্যারিয়েশন (সাইজ/রং) বাছাই করুন</label>
+                            <select name="variant_id" id="variant_id" class="input h-11 w-full" required data-quote-base="{{ route('products.quote', $product) }}">
+                                <option value="">— বাছাই করুন —</option>
+                                @foreach($product->activeVariants as $v)
+                                    <option value="{{ $v->id }}" @selected(old('variant_id') == $v->id) @disabled($product->track_stock && $v->stock_qty <= 0)>{{ $v->name }}@if($product->track_stock && $v->stock_qty <= 0) (স্টক নেই)@endif</option>
+                                @endforeach
+                            </select>
+                            @error('variant_id')<p class="error">{{ $message }}</p>@enderror
+                            <script>
+                                document.getElementById('variant_id').addEventListener('change', function () {
+                                    const box = this.closest('[data-quote-url]');
+                                    box.dataset.quoteUrl = this.dataset.quoteBase + (this.value ? '/' + this.value : '');
+                                    box.querySelector('input[name=qty]').dispatchEvent(new Event('input'));
+                                });
+                            </script>
+                        @endif
                         <label class="label mt-4">পরিমাণ (সর্বনিম্ন {{ $product->moq }} {{ $product->unit }}@if($product->order_step > 1), {{ $product->order_step }}-এর গুণিতক@endif)</label>
                         <div class="flex items-center gap-2">
                             <button type="button" data-step="-1" class="btn-outline h-11 w-11 p-0 text-xl">−</button>

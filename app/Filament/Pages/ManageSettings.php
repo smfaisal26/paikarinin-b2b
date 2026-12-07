@@ -88,6 +88,10 @@ class ManageSettings extends Page
                     TextInput::make('referral_level_3')->label('ধাপ C: B-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
                         ->helperText('B আর C ধাপ কাস্টমারের অ্যাকাউন্টে দেখানো হয় না।'),
                 ]),
+            Section::make('ভেন্ডর')->columns(3)->schema([
+                TextInput::make('vendor_commission_default')->label('ডিফল্ট কমিশন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
+                    ->helperText('ডেলিভারি হওয়া ভেন্ডর পণ্যের দাম থেকে এই % Paikarinin রাখবে। প্রতিটি ভেন্ডরের জন্য আলাদা % দেওয়া যায়।'),
+            ]),
             Section::make('পয়েন্ট ও গিফট')->columns(2)->schema([
                 Toggle::make('points_enabled')->label('পয়েন্ট সিস্টেম চালু')->columnSpanFull(),
                 TextInput::make('points_per_amount')->label('কত টাকার কেনাকাটায় ১ পয়েন্ট')->prefix('৳')

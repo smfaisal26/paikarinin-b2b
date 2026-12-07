@@ -16,7 +16,7 @@
                 <thead class="bg-gray-50 text-left text-gray-500"><tr><th class="p-3">পণ্য</th><th class="p-3">পরিমাণ</th><th class="p-3 text-right">দর</th><th class="p-3 text-right">মোট</th></tr></thead>
                 <tbody class="divide-y divide-gray-100">
                     @foreach($order->items as $item)
-                        <tr><td class="p-3">{{ $item->product_name }}</td><td class="p-3">{{ $item->quantity }} {{ $item->unit }}</td><td class="p-3 text-right">৳{{ number_format($item->unit_price, 2) }}</td><td class="p-3 text-right">৳{{ number_format($item->line_total, 2) }}</td></tr>
+                        <tr><td class="p-3">{{ $item->displayName() }}</td><td class="p-3">{{ $item->quantity }} {{ $item->unit }}</td><td class="p-3 text-right">৳{{ number_format($item->unit_price, 2) }}</td><td class="p-3 text-right">৳{{ number_format($item->line_total, 2) }}</td></tr>
                     @endforeach
                 </tbody>
             </table>

@@ -23,6 +23,11 @@ class CreateProduct extends CreateRecord
 
     protected function afterCreate(): void
     {
+        if ($this->record->variants()->exists()) {
+            $this->record->syncVariantStock(); // stock lives on the variants
+
+            return;
+        }
         if ($this->openingStock !== 0 && $this->record->track_stock) {
             app(InventoryService::class)->move($this->record, $this->openingStock, 'purchase', null, 'প্রারম্ভিক স্টক');
         }

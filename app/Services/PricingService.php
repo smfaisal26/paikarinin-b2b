@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CustomerGroup;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\Settings;
 
@@ -48,10 +49,15 @@ class PricingService
     }
 
     /** Unit price for a quantity. Caller must check visibility first. */
-    public function unitPrice(Product $product, ?CustomerGroup $group, int $qty): float
+    public function unitPrice(Product $product, ?CustomerGroup $group, int $qty, ?ProductVariant $variant = null): float
     {
         $discount = $group ? (float) $group->discount_percent : 0.0;
         $applyDiscount = fn (float $p) => round($p * (1 - $discount / 100), 2);
+
+        // A variant with its own price uses that price (with the group's % discount), no tiers.
+        if ($variant !== null && $variant->price !== null) {
+            return $applyDiscount((float) $variant->price);
+        }
 
         $groupPrice = $group
             ? $product->groupPrices->firstWhere('customer_group_id', $group->id)?->price
@@ -97,7 +103,7 @@ class PricingService
     }
 
     /** Validate a quantity against MOQ, order step and stock. Returns error messages. */
-    public function validateQuantity(Product $product, int $qty): array
+    public function validateQuantity(Product $product, int $qty, ?ProductVariant $variant = null): array
     {
         $errors = [];
         if ($qty < $product->moq) {
@@ -106,15 +112,16 @@ class PricingService
         if ($product->order_step > 1 && $qty % $product->order_step !== 0) {
             $errors[] = "পরিমাণ {$product->order_step}-এর গুণিতক হতে হবে";
         }
-        if ($product->track_stock && $qty > $product->stock_qty) {
-            $errors[] = "স্টকে আছে মাত্র {$product->stock_qty} {$product->unit}";
+        $stock = $variant ? $variant->stock_qty : $product->stock_qty;
+        if ($product->track_stock && $qty > $stock) {
+            $errors[] = "স্টকে আছে মাত্র {$stock} {$product->unit}";
         }
 
         return $errors;
     }
 
     /** Full quote used by the web UI and the API. */
-    public function quote(Product $product, ?User $user, ?int $qty = null): array
+    public function quote(Product $product, ?User $user, ?int $qty = null, ?ProductVariant $variant = null): array
     {
         $product->loadMissing(['groupPrices', 'priceTiers']);
         $qty ??= max(1, $product->moq);
@@ -131,7 +138,7 @@ class PricingService
         }
 
         $group = $user->pricingGroup();
-        $unit = $this->unitPrice($product, $group, $qty);
+        $unit = $this->unitPrice($product, $group, $qty, $variant);
 
         return [
             'price_visible' => true,
@@ -143,8 +150,8 @@ class PricingService
             'mrp' => $product->mrp !== null ? (float) $product->mrp : null,
             'moq' => $product->moq,
             'order_step' => $product->order_step,
-            'tiers' => $this->tierTable($product, $group),
-            'quantity_errors' => $this->validateQuantity($product, $qty),
+            'tiers' => $variant?->price !== null ? [['min_qty' => max(1, $product->moq), 'unit_price' => $unit]] : $this->tierTable($product, $group),
+            'quantity_errors' => $this->validateQuantity($product, $qty, $variant),
         ];
     }
 }

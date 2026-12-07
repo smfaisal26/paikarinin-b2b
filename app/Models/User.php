@@ -25,7 +25,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'business_name', 'address', 'city',
-        'role', 'customer_group_id', 'referred_by', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
+        'role', 'vendor_id', 'permissions', 'customer_group_id', 'referred_by', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -44,12 +44,30 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'is_active' => 'boolean',
             'credit_limit' => 'decimal:2',
             'customer_group_id' => 'integer',
+            'vendor_id' => 'integer',
+            'permissions' => 'array',
         ];
     }
 
     public function customerGroup(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class);
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class);
+    }
+
+    public function isVendor(): bool
+    {
+        return $this->role === Role::Vendor && $this->vendor_id !== null;
+    }
+
+    /** Admins have every permission; staff only what the admin granted. */
+    public function hasPermission(string $key): bool
+    {
+        return $this->isAdmin() || ($this->isStaff() && in_array($key, (array) $this->permissions, true));
     }
 
     public function referrer(): BelongsTo
@@ -154,6 +172,10 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAccessPanel(Panel $panel): bool
     {
+        if ($panel->getId() === 'vendor') {
+            return $this->is_active && $this->isVendor() && (bool) $this->vendor?->isActive();
+        }
+
         return $this->is_active && $this->isBackoffice();
     }
 }

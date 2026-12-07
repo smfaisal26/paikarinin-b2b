@@ -45,8 +45,8 @@ class StorefrontController extends Controller
 
     public function show(Product $product, PricingService $pricing): View
     {
-        abort_unless($product->is_active, 404);
-        $product->load(['category', 'groupPrices', 'priceTiers']);
+        abort_unless($product->isAvailable(), 404);
+        $product->load(['category', 'groupPrices', 'priceTiers', 'activeVariants']);
 
         return view('store.product', [
             'product' => $product,
@@ -57,7 +57,7 @@ class StorefrontController extends Controller
     /** Logged-in users can download all product photos (one file, or a zip). */
     public function images(Product $product)
     {
-        abort_unless($product->is_active, 404);
+        abort_unless($product->isAvailable(), 404);
         $paths = $product->imagePaths();
         abort_if($paths === [], 404, 'এই পণ্যের কোনো ছবি নেই।');
 
@@ -78,11 +78,12 @@ class StorefrontController extends Controller
         return response()->download($zipPath, $base.'-images.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
 
-    public function quote(Request $request, Product $product, PricingService $pricing): JsonResponse
+    public function quote(Request $request, Product $product, PricingService $pricing, ?int $variant = null): JsonResponse
     {
-        abort_unless($product->is_active, 404);
+        abort_unless($product->isAvailable(), 404);
         $qty = (int) $request->validate(['qty' => ['required', 'integer', 'min:1', 'max:1000000']])['qty'];
+        $v = $variant ? $product->activeVariants()->findOrFail($variant) : null;
 
-        return response()->json($pricing->quote($product, $request->user(), $qty));
+        return response()->json($pricing->quote($product, $request->user(), $qty, $v));
     }
 }

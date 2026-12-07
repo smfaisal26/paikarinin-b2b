@@ -41,6 +41,9 @@ class LoginController extends Controller
         if ($user->isBackoffice()) {
             return redirect()->intended('/admin');
         }
+        if ($user->isVendor()) {
+            return redirect()->intended('/vendor');
+        }
 
         return redirect()->intended(route('home'));
     }

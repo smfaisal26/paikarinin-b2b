@@ -47,7 +47,7 @@
             <h2 class="mb-3 font-bold">অর্ডার সারাংশ</h2>
             <ul class="space-y-2 text-sm">
                 @foreach($lines as $line)
-                    <li class="flex justify-between gap-2"><span>{{ $line['product']->name }} × {{ $line['quantity'] }}</span><span>৳{{ number_format($line['line_total'], 2) }}</span></li>
+                    <li class="flex justify-between gap-2"><span>{{ $line['product']->name }}@if($line['variant']) ({{ $line['variant']->name }})@endif × {{ $line['quantity'] }}</span><span>৳{{ number_format($line['line_total'], 2) }}</span></li>
                 @endforeach
             </ul>
             <div class="mt-3 space-y-1 border-t border-gray-100 pt-3">

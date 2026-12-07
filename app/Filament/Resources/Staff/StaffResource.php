@@ -5,8 +5,10 @@ namespace App\Filament\Resources\Staff;
 use App\Enums\Role;
 use App\Filament\Concerns\AdminOnly;
 use App\Models\User;
+use App\Support\Permissions;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -55,12 +57,15 @@ class StaffResource extends Resource
             TextInput::make('phone')->label('মোবাইল')->tel(),
             Select::make('role')->label('রোল')->required()->default(Role::Staff->value)
                 ->options([Role::Staff->value => Role::Staff->label(), Role::Admin->value => Role::Admin->label()])
-                ->disabled(fn (?User $record) => $record?->getKey() === auth()->id()),
+                ->disabled(fn (?User $record) => $record?->getKey() === auth()->id())->live(),
             TextInput::make('password')->label('পাসওয়ার্ড')->password()->revealable()
                 ->required(fn (string $operation) => $operation === 'create')
                 ->dehydrated(fn ($state) => filled($state))->minLength(8),
             Toggle::make('is_active')->label('সক্রিয়')->default(true)
                 ->disabled(fn (?User $record) => $record?->getKey() === auth()->id()),
+            CheckboxList::make('permissions')->label('স্টাফের অতিরিক্ত অনুমতি (অ্যাডমিনের সব অনুমতি থাকে)')
+                ->options(Permissions::ALL)->default(Permissions::keys())->columns(2)->columnSpanFull()
+                ->visible(fn ($get) => $get('role') === Role::Staff->value || $get('role') === Role::Staff),
         ]);
     }
 

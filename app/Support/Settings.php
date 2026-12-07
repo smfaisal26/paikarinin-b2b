@@ -30,6 +30,7 @@ class Settings
         'referral_level_1' => 0.5,
         'referral_level_2' => 0.25,
         'referral_level_3' => 0.25,
+        'vendor_commission_default' => 10, // % kept by Paikarinin from vendor sales
         'invoice_shipping_note' => 'ডেলিভারি চার্জ পণ্যের ওজনের উপর পরিবর্তন হতে পারে।',
         'fb_pixel_id' => '',
         'fb_test_event_code' => '',
