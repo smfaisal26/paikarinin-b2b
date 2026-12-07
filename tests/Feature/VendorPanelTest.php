@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\Role;
+use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Products\Pages\ListProducts as AdminListProducts;
 use App\Filament\Resources\Vendors\Pages\EditVendor;
 use App\Filament\Vendor\Pages\VendorProfile;
@@ -353,5 +354,23 @@ class VendorPanelTest extends TestCase
             ->fillForm(['password' => 'newpass123', 'passwordConfirmation' => 'newpass123', 'currentPassword' => 'password'])
             ->call('save')->assertHasNoFormErrors();
         $this->assertTrue(Hash::check('newpass123', $vu->fresh()->password));
+    }
+
+    public function test_order_status_menu_and_tabs(): void
+    {
+        [$vendor] = $this->vendor();
+        $p = $this->vendorProduct($vendor);
+        $o1 = app(OrderService::class)->place(User::factory()->create(), [['product_id' => $p->id, 'quantity' => 1]], $this->ship, PaymentMethod::Cod);
+        $o2 = app(OrderService::class)->place(User::factory()->create(), [['product_id' => $p->id, 'quantity' => 1]], $this->ship, PaymentMethod::Cod);
+        app(OrderService::class)->changeStatus($o2, OrderStatus::Cancelled);
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get('/admin/orders')->assertOk()->assertSee('1. অপেক্ষমাণ')->assertSee('7. রিটার্ন')->assertSee('tab=cancelled', false);
+        $this->actingAs($admin)->get('/admin/orders?tab=cancelled')->assertOk();
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Livewire::test(ListOrders::class)
+            ->set('activeTab', 'cancelled')->assertCanSeeTableRecords([$o2])->assertCanNotSeeTableRecords([$o1])
+            ->set('activeTab', 'pending')->assertCanSeeTableRecords([$o1])->assertCanNotSeeTableRecords([$o2]);
     }
 }

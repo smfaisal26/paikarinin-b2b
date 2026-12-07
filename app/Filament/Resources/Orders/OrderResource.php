@@ -25,6 +25,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
@@ -42,6 +43,8 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
+
+use function Filament\Support\original_request;
 
 class OrderResource extends Resource
 {
@@ -64,6 +67,36 @@ class OrderResource extends Resource
         $n = Order::where('status', OrderStatus::Pending)->count();
 
         return $n ? (string) $n : null;
+    }
+
+    /** Order count per status, one query per request. */
+    public static function statusCounts(): array
+    {
+        return once(fn () => Order::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status')->map(fn ($c) => (int) $c)->all());
+    }
+
+    /** "অর্ডার" menu with every status underneath, in workflow order. */
+    public static function getNavigationItems(): array
+    {
+        $items = parent::getNavigationItems();
+        $counts = static::statusCounts();
+        $parent = static::getNavigationLabel();
+        $isIndex = fn () => original_request()->routeIs(static::getRouteBaseName().'.index');
+        $items[0]->activeWhen(fn (): bool => original_request()->routeIs(static::getRouteBaseName().'.*') && blank(original_request()->query('tab')));
+
+        foreach (OrderStatus::cases() as $i => $status) {
+            $n = $counts[$status->value] ?? 0;
+            $items[] = NavigationItem::make(($i + 1).'. '.$status->label())
+                ->key(static::class.'.'.$status->value)
+                ->group(static::getNavigationGroup())
+                ->parentItem($parent)
+                ->sort(static::getNavigationSort())
+                ->badge($n ? (string) $n : null, color: $status->color())
+                ->url(static::getUrl('index', ['tab' => $status->value]))
+                ->activeWhen(fn (): bool => $isIndex() && original_request()->query('tab') === $status->value);
+        }
+
+        return $items;
     }
 
     public static function canEdit(Model $record): bool
