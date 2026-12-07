@@ -5,8 +5,7 @@
             <h1 class="text-2xl font-bold">🤝 পার্টনার</h1>
             @if($user->isPartner())
                 <p class="mt-1"><span class="inline-block rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">✅ পার্টনার</span> <span class="text-sm text-gray-600">{{ $user->partner_since->format('d M Y') }} থেকে</span></p>
-            @else
-                <p class="mt-1 text-sm text-gray-600"><a href="{{ route('courses.index') }}" class="font-semibold text-brand-700">কোর্সে ভর্তি হয়ে পার্টনার হোন</a>, তাহলে রেফারেল বোনাসও পাবেন।</p>
+
             @endif
         </div>
         <div class="card px-5 py-3">
