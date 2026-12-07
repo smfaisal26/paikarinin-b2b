@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema as DbSchema;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
@@ -186,20 +187,36 @@ class CustomerResource extends Resource
             ]);
     }
 
+    /** Anything that must not vanish with the account: orders, referrals, money, points, course fees. */
+    public static function hasHistory(User $user): bool
+    {
+        if ($user->orders()->exists() || $user->referrals()->exists()
+            || (float) $user->wallet_balance != 0.0 || (int) $user->points_balance !== 0) {
+            return true;
+        }
+        foreach (['wallet_transactions', 'point_transactions', 'reward_claims', 'course_enrollments'] as $table) {
+            if (DbSchema::hasTable($table) && DB::table($table)->where('user_id', $user->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Admin deletes a customer. No orders and no referrals: removed completely. Otherwise the
      * account is closed and personal data erased, while orders, wallet and referral chain stay.
      */
     public static function deleteCustomerAction(): Action
     {
-        $keepsHistory = fn (User $r) => $r->orders()->exists() || $r->referrals()->exists();
+        $keepsHistory = fn (User $r) => static::hasHistory($r);
 
         return Action::make('deleteCustomer')->label('ডিলিট')->icon(Heroicon::OutlinedTrash)->color('danger')
             ->visible(fn (User $r) => auth()->user()?->isAdmin() && $r->account_deleted_at === null)
             ->requiresConfirmation()
             ->modalHeading(fn (User $r) => "{$r->name} ডিলিট করবেন?")
             ->modalDescription(fn (User $r) => $keepsHistory($r)
-                ? 'এই কাস্টমারের অর্ডার বা রেফারেল আছে, তাই হিসাব ঠিক রাখতে অর্ডারগুলো থাকবে। কিন্তু অ্যাকাউন্ট বন্ধ হবে আর নাম, ফোন, ইমেইল, ঠিকানা মুছে যাবে। এটা আর ফেরানো যাবে না।'
+                ? 'এই কাস্টমারের অর্ডার, রেফারেল, ওয়ালেট/পয়েন্ট বা কোর্সের হিসাব আছে, তাই হিসাব ঠিক রাখতে অর্ডারগুলো থাকবে। কিন্তু অ্যাকাউন্ট বন্ধ হবে আর নাম, ফোন, ইমেইল, ঠিকানা মুছে যাবে। এটা আর ফেরানো যাবে না।'
                 : 'কাস্টমার পুরোপুরি মুছে যাবে। এটা আর ফেরানো যাবে না।')
             ->modalSubmitActionLabel('হ্যাঁ, ডিলিট করুন')
             ->action(function (User $record) use ($keepsHistory) {
