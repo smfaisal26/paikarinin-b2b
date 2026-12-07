@@ -2,7 +2,6 @@
     <form method="POST" action="{{ route('register') }}">
         @csrf
         <x-field name="name" label="আপনার নাম *" required autofocus />
-        <x-field name="business_name" label="দোকান / ব্যবসার নাম" />
         <x-field name="phone" label="মোবাইল নম্বর *" type="tel" placeholder="01XXXXXXXXX" required />
         <x-field name="email" label="ইমেইল *" type="email" required autocomplete="email" />
         <x-field name="city" label="জেলা / শহর" />
