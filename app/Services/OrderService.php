@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\Activity;
 use App\Support\Settings;
@@ -31,7 +32,7 @@ class OrderService
     }
 
     /**
-     * @param  array<int, array{product_id:int, quantity:int}>  $lines
+     * @param  array<int, array{product_id:int, variant_id?:?int, quantity:int}>  $lines
      * @param  array{shipping_name:string, shipping_phone:string, shipping_address:string, shipping_city?:?string, shipping_area?:string}  $shipping
      */
     public function place(
@@ -66,39 +67,57 @@ class OrderService
             $shippingOverride = null;
         }
 
-        $qtyByProduct = collect($lines)
+        $qtyByLine = collect($lines)
             ->filter(fn ($l) => (int) ($l['quantity'] ?? 0) > 0)
-            ->groupBy(fn ($l) => (int) $l['product_id'])
+            ->groupBy(fn ($l) => self::lineKey($l))
             ->map(fn ($g) => (int) $g->sum('quantity'));
 
-        if ($qtyByProduct->isEmpty()) {
+        if ($qtyByLine->isEmpty()) {
             throw ValidationException::withMessages(['items' => 'কমপক্ষে একটি পণ্য দিন।']);
         }
 
-        return DB::transaction(function () use ($customer, $qtyByProduct, $shipping, $method, $actor, $source, $customerNote, $discount, $shippingOverride, $adminNote) {
-            $products = Product::whereIn('id', $qtyByProduct->keys())->lockForUpdate()->with(['groupPrices', 'priceTiers'])->get()->keyBy('id');
+        return DB::transaction(function () use ($customer, $qtyByLine, $shipping, $method, $actor, $source, $customerNote, $discount, $shippingOverride, $adminNote) {
+            $productIds = $qtyByLine->keys()->map(fn ($k) => (int) explode(':', $k)[0])->unique();
+            $products = Product::whereIn('id', $productIds)->lockForUpdate()->with(['groupPrices', 'priceTiers', 'activeVariants', 'vendor'])->get()->keyBy('id');
             $group = $customer->pricingGroup();
             $errors = [];
             $items = [];
 
-            foreach ($qtyByProduct as $productId => $qty) {
+            foreach ($qtyByLine as $key => $qty) {
+                [$productId, $variantId] = self::parseKey($key);
                 $product = $products->get($productId);
-                if (! $product || ! $product->is_active) {
-                    $errors["items.{$productId}"] = 'একটি পণ্য আর পাওয়া যাচ্ছে না।';
+                if (! $product || ! $product->isAvailable()) {
+                    $errors["items.{$key}"] = 'একটি পণ্য আর পাওয়া যাচ্ছে না।';
 
                     continue;
                 }
-                if ($problems = $this->pricing->validateQuantity($product, $qty)) {
-                    $errors["items.{$productId}"] = $product->name.': '.implode(', ', $problems);
+                $variant = $variantId ? $product->activeVariants->firstWhere('id', $variantId) : null;
+                if ($variantId && ! $variant) {
+                    $errors["items.{$key}"] = $product->name.': এই ভ্যারিয়েশন আর পাওয়া যাচ্ছে না।';
 
                     continue;
                 }
-                $unit = $this->pricing->unitPrice($product, $group, $qty);
+                if (! $variant && $product->activeVariants->isNotEmpty()) {
+                    $errors["items.{$key}"] = $product->name.': ভ্যারিয়েশন (সাইজ/রং) বাছাই করুন।';
+
+                    continue;
+                }
+                if ($problems = $this->pricing->validateQuantity($product, $qty, $variant)) {
+                    $errors["items.{$key}"] = $product->name.($variant ? " ({$variant->name})" : '').': '.implode(', ', $problems);
+
+                    continue;
+                }
+                $unit = $this->pricing->unitPrice($product, $group, $qty, $variant);
                 $items[] = [
                     'product' => $product,
+                    'variant' => $variant,
                     'product_id' => $product->id,
+                    'variant_id' => $variant?->id,
+                    'variant_name' => $variant?->name,
+                    'vendor_id' => $product->vendor_id,
+                    'commission_percent' => $product->commissionRate(),
                     'product_name' => $product->name,
-                    'sku' => $product->sku,
+                    'sku' => $variant?->sku ?: $product->sku,
                     'unit' => $product->unit,
                     'quantity' => $qty,
                     'unit_price' => $unit,
@@ -157,12 +176,14 @@ class OrderService
 
             foreach ($items as $item) {
                 $product = $item['product'];
-                unset($item['product']);
+                $variant = $item['variant'];
+                unset($item['product'], $item['variant']);
                 $order->items()->create($item);
                 if ($product->track_stock) {
-                    $this->inventory->move($product, -$item['quantity'], 'order', $order);
+                    $this->inventory->move($product, -$item['quantity'], 'order', $order, null, $variant);
                 }
             }
+            app(VendorService::class)->syncOrder($order);
 
             Activity::log('order.created', ($actor->isBackoffice() ? 'কাস্টমারের পক্ষে ' : '')."অর্ডার {$order->order_number} তৈরি (৳{$total})", $order, [
                 'customer_id' => $customer->id,
@@ -170,6 +191,112 @@ class OrderService
 
             return $order->load('items');
         });
+    }
+
+    /**
+     * Admin edit of an open order (items, prices, discount, delivery charge, shipping info).
+     * Stock is adjusted by the difference, totals and due are recalculated.
+     *
+     * @param  array<int, array{product_id:int, variant_id?:?int, quantity:int, unit_price:float|string}>  $lines
+     * @param  array<string, mixed>  $data  discount, shipping_charge, shipping_* fields, admin_note
+     */
+    public function update(Order $order, array $lines, array $data): Order
+    {
+        if (! $order->status->isEditable()) {
+            throw ValidationException::withMessages(['status' => "{$order->status->label()} অর্ডার এডিট করা যাবে না।"]);
+        }
+
+        $newLines = collect($lines)
+            ->filter(fn ($l) => filled($l['product_id'] ?? null) && (int) ($l['quantity'] ?? 0) > 0)
+            ->groupBy(fn ($l) => self::lineKey($l))
+            ->map(fn ($g) => ['quantity' => (int) $g->sum('quantity'), 'unit_price' => max(0, (float) $g->first()['unit_price'])]);
+
+        if ($newLines->isEmpty()) {
+            throw ValidationException::withMessages(['items' => 'কমপক্ষে একটি পণ্য দিন।']);
+        }
+
+        return DB::transaction(function () use ($order, $newLines, $data) {
+            $order->load('items.product');
+            $oldItems = $order->items->keyBy(fn ($i) => self::lineKey($i->only(['product_id', 'variant_id'])));
+            $oldQty = $order->items->groupBy(fn ($i) => self::lineKey($i->only(['product_id', 'variant_id'])))->map(fn ($g) => (int) $g->sum('quantity'));
+            $keys = $newLines->keys()->merge($oldQty->keys())->unique();
+            $ids = fn (int $pos) => $keys->map(fn ($k) => self::parseKey($k)[$pos])->filter()->unique();
+            $products = Product::withTrashed()->with('vendor')->whereIn('id', $ids(0))->get()->keyBy('id');
+            $variants = ProductVariant::whereIn('id', $ids(1))->get()->keyBy('id');
+
+            $order->items()->delete();
+            foreach ($newLines as $key => $line) {
+                [$productId, $variantId] = self::parseKey($key);
+                $product = $products->get($productId);
+                $variant = $variantId ? $variants->get($variantId) : null;
+                if (! $product || ($variantId && $variant?->product_id !== $product->id)) {
+                    throw ValidationException::withMessages(['items' => 'একটি পণ্য পাওয়া যায়নি।']);
+                }
+                if (! $variant && ! $oldItems->has($key) && $product->hasVariants()) {
+                    throw ValidationException::withMessages(['items' => $product->name.': ভ্যারিয়েশন বাছাই করুন।']);
+                }
+                $old = $oldItems->get($key);
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'variant_id' => $variant?->id,
+                    'variant_name' => $variant?->name ?? $old?->variant_name,
+                    'vendor_id' => $old ? $old->vendor_id : $product->vendor_id,
+                    'commission_percent' => $old ? $old->commission_percent : $product->commissionRate(),
+                    'product_name' => $product->name,
+                    'sku' => $variant?->sku ?: $product->sku,
+                    'unit' => $product->unit,
+                    'quantity' => $line['quantity'],
+                    'unit_price' => round($line['unit_price'], 2),
+                    'line_total' => round($line['unit_price'] * $line['quantity'], 2),
+                ]);
+            }
+
+            foreach ($keys as $key) {
+                [$productId, $variantId] = self::parseKey($key);
+                $product = $products->get($productId);
+                $diff = (int) ($newLines[$key]['quantity'] ?? 0) - (int) ($oldQty[$key] ?? 0);
+                if ($product && $diff !== 0 && $product->track_stock) {
+                    $variant = $variantId ? $variants->get($variantId) : null;
+                    $this->inventory->move($product, -$diff, 'order_edit', $order, null, $variant);
+                }
+            }
+            app(VendorService::class)->syncOrder($order);
+
+            $old = $order->total;
+            $subtotal = round($newLines->sum(fn ($l) => round($l['unit_price'] * $l['quantity'], 2)), 2);
+            $discount = min(max(0, (float) ($data['discount'] ?? $order->discount)), $subtotal);
+            $shippingCharge = max(0, (float) ($data['shipping_charge'] ?? $order->shipping_charge));
+
+            $order->fill(collect($data)->only(['shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city', 'shipping_area', 'admin_note'])->all());
+            $order->subtotal = $subtotal;
+            $order->discount = $discount;
+            $order->shipping_charge = $shippingCharge;
+            $order->total = round($subtotal - $discount + $shippingCharge, 2);
+            $order->save();
+            $order->refreshPaymentTotals();
+
+            Activity::log('order.edited', "অর্ডার {$order->order_number} এডিট (৳{$old} → ৳{$order->total})", $order, [
+                'items' => $newLines->all(),
+            ]);
+
+            return $order->load('items');
+        });
+    }
+
+    /** "12" or "12:5" (product:variant) so the same product in two variants stays two lines. */
+    public static function lineKey(array $line): string
+    {
+        $variant = $line['variant_id'] ?? null;
+
+        return (int) $line['product_id'].(filled($variant) ? ':'.(int) $variant : '');
+    }
+
+    /** @return array{0:int, 1:?int} */
+    public static function parseKey(string $key): array
+    {
+        $parts = explode(':', $key);
+
+        return [(int) $parts[0], isset($parts[1]) ? (int) $parts[1] : null];
     }
 
     public function changeStatus(Order $order, OrderStatus $to, ?string $note = null): Order
@@ -188,6 +315,7 @@ class OrderService
                 OrderStatus::Shipped => $order->shipped_at = now(),
                 OrderStatus::Delivered => $order->delivered_at = now(),
                 OrderStatus::Cancelled => $order->cancelled_at = now(),
+                OrderStatus::Returned => $order->returned_at = now(),
                 default => null,
             };
             if ($note) {
@@ -195,13 +323,21 @@ class OrderService
             }
             $order->save();
 
-            if ($to === OrderStatus::Cancelled) {
+            if ($to === OrderStatus::Delivered) {
+                app(PointService::class)->awardForOrder($order);
+                app(WalletService::class)->creditReferral($order);
+                app(VendorService::class)->creditSales($order);
+            }
+
+            if ($to->isClosedWithoutSale()) {
                 foreach ($order->items as $item) {
                     if ($item->product && $item->product->track_stock) {
-                        $this->inventory->move($item->product, $item->quantity, 'cancel', $order);
+                        $variant = $item->variant_id ? ProductVariant::find($item->variant_id) : null;
+                        $this->inventory->move($item->product, $item->quantity, $to === OrderStatus::Returned ? 'return' : 'cancel', $order, null, $variant);
                     }
                 }
                 $order->refreshPaymentTotals();
+                app(VendorService::class)->reverseSales($order);
             }
 
             Activity::log('order.status', "অর্ডার {$order->order_number}: {$from->label()} → {$to->label()}", $order, [

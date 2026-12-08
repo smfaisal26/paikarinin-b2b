@@ -3,7 +3,12 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\RewardController;
+use App\Http\Controllers\Webhooks\SteadfastWebhookController;
 use Illuminate\Support\Facades\Route;
+
+// Courier webhooks (server-to-server, Bearer token checked in the controller).
+Route::post('webhooks/steadfast', SteadfastWebhookController::class)->middleware('throttle:120,1')->name('webhooks.steadfast');
 
 /*
 | Versioned REST API used by the future mobile app. Auth: Sanctum bearer tokens.
@@ -19,7 +24,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->prefix('auth')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('delete-account', [AuthController::class, 'deleteAccount'])->middleware('throttle:6,1');
         Route::post('email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1');
+        Route::post('verification/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1');
+        Route::post('otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
     });
 
     Route::middleware(['auth:sanctum', 'verified'])->group(function () {
@@ -27,6 +35,14 @@ Route::prefix('v1')->group(function () {
         Route::get('orders', [OrderController::class, 'index']);
         Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:20,1');
         Route::get('orders/{order}', [OrderController::class, 'show']);
+        Route::post('rewards/{reward}/claim', [RewardController::class, 'claim'])->middleware('throttle:10,1');
+    });
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('points', [RewardController::class, 'points']);
+        Route::get('wallet', [RewardController::class, 'wallet']);
+        Route::get('rewards', [RewardController::class, 'index']);
+        Route::get('reward-claims', [RewardController::class, 'claims']);
     });
 
     Route::get('settings', [CatalogController::class, 'settings']);

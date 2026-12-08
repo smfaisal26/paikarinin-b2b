@@ -6,6 +6,10 @@ use App\Enums\Role;
 use App\Filament\Concerns\StaffCannotDelete;
 use App\Models\CustomerGroup;
 use App\Models\User;
+use App\Services\AccountDeletionService;
+use App\Services\PointService;
+use App\Services\WalletService;
+use App\Support\Activity;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -15,6 +19,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -26,6 +31,11 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema as DbSchema;
+use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 class CustomerResource extends Resource
@@ -47,6 +57,12 @@ class CustomerResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /** Customers with orders are kept for the ledger; deactivate them instead. */
+    public static function canDelete(Model $record): bool
+    {
+        return (bool) auth()->user()?->isAdmin() && ! $record->orders()->exists();
+    }
 
     public static function getEloquentQuery(): Builder
     {
@@ -73,9 +89,18 @@ class CustomerResource extends Resource
                     ->default(fn () => CustomerGroup::default()?->id),
                 TextInput::make('credit_limit')->label('ক্রেডিট লিমিট (৳)')->numeric()->minValue(0)->default(0)
                     ->helperText('০ মানে বাকিতে অর্ডার করতে পারবে না'),
+                Select::make('referred_by')->label('রেফার করেছেন')->searchable()->nullable()
+                    ->getSearchResultsUsing(fn (string $search) => User::where('role', 'customer')
+                        ->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
+                        ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => "{$u->name} ({$u->phone})"]))
+                    ->getOptionLabelUsing(fn ($value) => ($u = User::find($value)) ? "{$u->name} ({$u->phone})" : null)
+                    ->helperText('এই কাস্টমারের ডেলিভারি সম্পন্ন অর্ডার থেকে রেফারকারীর ওয়ালেটে কমিশন যাবে।'),
                 Toggle::make('is_active')->label('সক্রিয়')->default(true),
                 TextEntry::make('due_summary')->label('বর্তমান বাকি')
                     ->state(fn (?User $record) => $record ? '৳'.number_format($record->outstandingDue(), 2).' (ব্যবহারযোগ্য ক্রেডিট ৳'.number_format($record->availableCredit(), 2).')' : '—')
+                    ->visibleOn('edit'),
+                TextEntry::make('wallet_summary')->label('ওয়ালেট')
+                    ->state(fn (?User $record) => $record ? '৳'.number_format((float) $record->wallet_balance, 2).' | রেফার করেছেন: '.$record->referrals()->count().' জন' : '—')
                     ->visibleOn('edit'),
             ]),
         ]);
@@ -91,9 +116,12 @@ class CustomerResource extends Resource
                 TextColumn::make('email')->label('ইমেইল')->searchable()->toggleable(),
                 TextColumn::make('customerGroup.name')->label('গ্রুপ')->badge(),
                 TextColumn::make('orders_sum_due_amount')->label('বাকি')->money('BDT')->sortable()
-                    ->sum(['orders' => fn ($q) => $q->where('status', '!=', 'cancelled')], 'due_amount')
+                    ->sum(['orders' => fn ($q) => $q->whereNotIn('status', ['cancelled', 'returned'])], 'due_amount')
                     ->color(fn ($state) => $state > 0 ? 'danger' : null),
                 TextColumn::make('credit_limit')->label('ক্রেডিট লিমিট')->money('BDT')->toggleable(),
+                TextColumn::make('points_balance')->label('পয়েন্ট')->sortable()->toggleable(),
+                TextColumn::make('wallet_balance')->label('ওয়ালেট')->money('BDT')->sortable()->toggleable(),
+                TextColumn::make('referrer.name')->label('রেফারার')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('email_verified_at')->label('ভেরিফাইড')->boolean()->getStateUsing(fn (User $r) => $r->hasVerifiedEmail()),
                 IconColumn::make('approved_at')->label('অনুমোদিত')->boolean()->getStateUsing(fn (User $r) => $r->approved_at !== null)->toggleable(),
                 IconColumn::make('is_active')->label('সক্রিয়')->boolean(),
@@ -104,8 +132,10 @@ class CustomerResource extends Resource
                 TernaryFilter::make('email_verified_at')->label('ইমেইল ভেরিফাইড')->nullable(),
                 TernaryFilter::make('approved_at')->label('অনুমোদিত')->nullable(),
                 TernaryFilter::make('is_active')->label('সক্রিয়'),
+                Filter::make('pending')->label('অপেক্ষমাণ (ভেরিফাই/অনুমোদন বাকি)')
+                    ->query(fn (Builder $query) => $query->pendingCustomers()),
                 Filter::make('has_due')->label('বাকি আছে')
-                    ->query(fn (Builder $q) => $q->whereHas('orders', fn ($o) => $o->where('status', '!=', 'cancelled')->where('due_amount', '>', 0))),
+                    ->query(fn (Builder $q) => $q->whereHas('orders', fn ($o) => $o->whereNotIn('status', ['cancelled', 'returned'])->where('due_amount', '>', 0))),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -113,14 +143,99 @@ class CustomerResource extends Resource
                     Action::make('approve')->label('অনুমোদন দিন')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                         ->visible(fn (User $r) => $r->approved_at === null)
                         ->action(fn (User $r) => $r->forceFill(['approved_at' => now()])->save()),
+                    Action::make('adjustPoints')->label('পয়েন্ট যোগ/কমান')->icon(Heroicon::OutlinedStar)
+                        ->visible(fn () => auth()->user()?->isAdmin())
+                        ->modalDescription(fn (User $r) => "বর্তমান পয়েন্ট: {$r->points_balance}")
+                        ->schema([
+                            TextInput::make('points')->label('পয়েন্ট (কমাতে মাইনাস দিন, যেমন -২০)')
+                                ->numeric()->integer()->required()->notIn([0]),
+                            TextInput::make('note')->label('কারণ')->required()->maxLength(200),
+                        ])
+                        ->action(function (User $record, array $data, Action $action) {
+                            try {
+                                app(PointService::class)->adjust($record, (int) $data['points'], $data['note']);
+                            } catch (ValidationException $e) {
+                                Notification::make()->title('করা যায়নি')->body(collect($e->errors())->flatten()->implode("\n"))->danger()->send();
+                                $action->halt();
+                            }
+                        })
+                        ->successNotificationTitle('পয়েন্ট আপডেট হয়েছে'),
+                    Action::make('adjustWallet')->label('ওয়ালেট সমন্বয়/পরিশোধ')->icon(Heroicon::OutlinedWallet)
+                        ->visible(fn () => auth()->user()?->isAdmin())
+                        ->modalDescription(fn (User $r) => 'বর্তমান ওয়ালেট: ৳'.number_format((float) $r->wallet_balance, 2).' — টাকা দিয়ে দিলে মাইনাস দিন (যেমন -৫০)।')
+                        ->schema([
+                            TextInput::make('amount')->label('পরিমাণ (৳)')->numeric()->required()->notIn([0]),
+                            TextInput::make('note')->label('কারণ')->required()->maxLength(200),
+                        ])
+                        ->action(function (User $record, array $data, Action $action) {
+                            try {
+                                app(WalletService::class)->adjust($record, (float) $data['amount'], $data['note']);
+                            } catch (ValidationException $e) {
+                                Notification::make()->title('করা যায়নি')->body(collect($e->errors())->flatten()->implode("\n"))->danger()->send();
+                                $action->halt();
+                            }
+                        })
+                        ->successNotificationTitle('ওয়ালেট আপডেট হয়েছে'),
                     Action::make('verifyEmail')->label('ইমেইল ম্যানুয়ালি ভেরিফাই')->icon(Heroicon::OutlinedEnvelope)
                         ->visible(fn (User $r) => ! $r->hasVerifiedEmail())->requiresConfirmation()
                         ->action(fn (User $r) => $r->markEmailAsVerified()),
                     Action::make('resendVerification')->label('ভেরিফিকেশন ইমেইল পাঠান')->icon(Heroicon::OutlinedPaperAirplane)
                         ->visible(fn (User $r) => ! $r->hasVerifiedEmail())
                         ->action(fn (User $r) => $r->sendEmailVerificationNotification()),
+                    static::deleteCustomerAction(),
                 ]),
             ]);
+    }
+
+    /** Anything that must not vanish with the account: orders, referrals, money, points, course fees. */
+    public static function hasHistory(User $user): bool
+    {
+        if ($user->orders()->exists() || $user->referrals()->exists()
+            || (float) $user->wallet_balance != 0.0 || (int) $user->points_balance !== 0) {
+            return true;
+        }
+        foreach (['wallet_transactions', 'point_transactions', 'reward_claims', 'course_enrollments'] as $table) {
+            if (DbSchema::hasTable($table) && DB::table($table)->where('user_id', $user->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Admin deletes a customer. No orders and no referrals: removed completely. Otherwise the
+     * account is closed and personal data erased, while orders, wallet and referral chain stay.
+     */
+    public static function deleteCustomerAction(): Action
+    {
+        $keepsHistory = fn (User $r) => static::hasHistory($r);
+
+        return Action::make('deleteCustomer')->label('ডিলিট')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn (User $r) => auth()->user()?->isAdmin() && $r->account_deleted_at === null)
+            ->requiresConfirmation()
+            ->modalHeading(fn (User $r) => "{$r->name} ডিলিট করবেন?")
+            ->modalDescription(fn (User $r) => $keepsHistory($r)
+                ? 'এই কাস্টমারের অর্ডার, রেফারেল, ওয়ালেট/পয়েন্ট বা কোর্সের হিসাব আছে, তাই হিসাব ঠিক রাখতে অর্ডারগুলো থাকবে। কিন্তু অ্যাকাউন্ট বন্ধ হবে আর নাম, ফোন, ইমেইল, ঠিকানা মুছে যাবে। এটা আর ফেরানো যাবে না।'
+                : 'কাস্টমার পুরোপুরি মুছে যাবে। এটা আর ফেরানো যাবে না।')
+            ->modalSubmitActionLabel('হ্যাঁ, ডিলিট করুন')
+            ->action(function (User $record) use ($keepsHistory) {
+                abort_unless(auth()->user()?->isAdmin() && $record->isCustomer(), 403);
+                $name = $record->name;
+                $hard = ! $keepsHistory($record);
+                if ($hard) {
+                    try {
+                        DB::transaction(fn () => $record->delete());
+                        Activity::log('customer.deleted', "অ্যাডমিন কাস্টমার {$name} (#{$record->id}) পুরোপুরি মুছে দিয়েছেন");
+                    } catch (QueryException) {
+                        $hard = false; // linked records (points, claims, courses…): keep them, erase the person
+                    }
+                }
+                if (! $hard) {
+                    app(AccountDeletionService::class)->delete($record->fresh(), byAdmin: true);
+                }
+                Notification::make()->title("{$name} ডিলিট হয়েছে")->success()->send();
+            });
     }
 
     public static function getPages(): array

@@ -19,12 +19,14 @@ class Order extends Model
         'order_number', 'customer_id', 'created_by', 'source', 'status', 'payment_method', 'payment_status',
         'subtotal', 'discount', 'shipping_charge', 'total', 'paid_amount', 'due_amount',
         'shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city', 'shipping_area',
-        'customer_note', 'admin_note', 'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at',
+        'customer_note', 'admin_note', 'courier', 'courier_consignment_id', 'courier_tracking_code',
+        'courier_status', 'courier_cod_amount', 'courier_sent_at', 'courier_updated_at', 'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'returned_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'customer_id' => 'integer',
             'status' => OrderStatus::class,
             'payment_status' => PaymentStatus::class,
             'payment_method' => PaymentMethod::class,
@@ -38,6 +40,10 @@ class Order extends Model
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'returned_at' => 'datetime',
+            'courier_cod_amount' => 'decimal:2',
+            'courier_sent_at' => 'datetime',
+            'courier_updated_at' => 'datetime',
         ];
     }
 
@@ -61,6 +67,11 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function vendorOrders(): HasMany
+    {
+        return $this->hasMany(VendorOrder::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->latest('paid_at');
@@ -68,12 +79,39 @@ class Order extends Model
 
     public function scopeOpen(Builder $q): Builder
     {
-        return $q->where('status', '!=', OrderStatus::Cancelled);
+        return $q->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Returned]);
+    }
+
+    /** Vendor parts of this order not yet brought to the warehouse. */
+    public function pendingPickupCount(): int
+    {
+        return $this->vendorOrders()->where('pickup_status', '!=', 'received')->count();
+    }
+
+    /** Open orders whose goods are all in the warehouse and that still need a courier booking. */
+    public function scopeWarehouseReady(Builder $query): Builder
+    {
+        return $query->whereIn('status', ['confirmed', 'processing'])
+            ->whereNull('courier_consignment_id')
+            ->whereHas('vendorOrders')
+            ->whereDoesntHave('vendorOrders', fn (Builder $q) => $q->where('pickup_status', '!=', 'received'));
+    }
+
+    public function sentToCourier(): bool
+    {
+        return $this->courier_consignment_id !== null;
+    }
+
+    public function trackingUrl(): ?string
+    {
+        return $this->courier === 'steadfast' && $this->courier_tracking_code
+            ? 'https://steadfast.com.bd/t/'.$this->courier_tracking_code
+            : null;
     }
 
     public function isCancelled(): bool
     {
-        return $this->status === OrderStatus::Cancelled;
+        return $this->status->isClosedWithoutSale();
     }
 
     /** Recalculate paid/due/payment status from the payments table. */

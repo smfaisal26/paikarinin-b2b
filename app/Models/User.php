@@ -4,16 +4,21 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Models\Concerns\LogsBackofficeChanges;
+use App\Services\Sms\OtpService;
+use App\Support\Phone;
 use App\Support\Settings;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
@@ -23,7 +28,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'business_name', 'address', 'city',
-        'role', 'customer_group_id', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
+        'role', 'vendor_id', 'permissions', 'customer_group_id', 'referred_by', 'credit_limit', 'is_active', 'approved_at', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -32,18 +37,63 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
+            'account_deleted_at' => 'datetime',
             'approved_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'points_balance' => 'integer',
+            'wallet_balance' => 'decimal:2',
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
             'credit_limit' => 'decimal:2',
+            'customer_group_id' => 'integer',
+            'vendor_id' => 'integer',
+            'permissions' => 'array',
         ];
     }
 
     public function customerGroup(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class);
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class);
+    }
+
+    public function isVendor(): bool
+    {
+        return $this->role === Role::Vendor && $this->vendor_id !== null;
+    }
+
+    /** Admins have every permission; staff only what the admin granted. */
+    public function hasPermission(string $key): bool
+    {
+        return $this->isAdmin() || ($this->isStaff() && in_array($key, (array) $this->permissions, true));
+    }
+
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by');
+    }
+
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by');
+    }
+
+    /** Active customer whose mobile number matches (any of 01X.., 8801X.., +8801X..). */
+    public static function findCustomerByPhone(?string $phone): ?self
+    {
+        $local = Phone::local($phone);
+        if ($local === null) {
+            return null;
+        }
+
+        return self::where('role', Role::Customer)->where('is_active', true)
+            ->whereIn('phone', [$local, '88'.$local, '+88'.$local])->orderBy('id')->first();
     }
 
     public function orders(): HasMany
@@ -70,6 +120,32 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function isStaff(): bool
     {
         return $this->role === Role::Staff;
+    }
+
+    /** Sends the account verification: an SMS OTP when admin chose mobile verification, else the email link. */
+    public function sendEmailVerificationNotification(): void
+    {
+        if (OtpService::enabled()) {
+            try {
+                app(OtpService::class)->send($this);
+            } catch (ValidationException $e) {
+                Log::warning('OTP not sent to user '.$this->id.': '.collect($e->errors())->flatten()->first());
+            }
+
+            return;
+        }
+        parent::sendEmailVerificationNotification();
+    }
+
+    /** Customers who can't see prices yet: email not verified, or awaiting admin approval when that is on. */
+    public function scopePendingCustomers(Builder $q): Builder
+    {
+        return $q->where('role', Role::Customer)->where('is_active', true)->where(function ($q) {
+            $q->whereNull('email_verified_at');
+            if (Settings::get('customer_approval_required', false)) {
+                $q->orWhereNull('approved_at');
+            }
+        });
     }
 
     public function isCustomer(): bool
@@ -115,6 +191,10 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAccessPanel(Panel $panel): bool
     {
+        if ($panel->getId() === 'vendor') {
+            return $this->is_active && $this->isVendor() && (bool) $this->vendor?->isActive();
+        }
+
         return $this->is_active && $this->isBackoffice();
     }
 }

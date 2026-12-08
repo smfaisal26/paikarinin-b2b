@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -22,21 +24,63 @@ class Settings
         'site_email' => '',
         'site_address' => '',
         'currency_symbol' => '৳',
+        'points_enabled' => true,
+        'points_per_amount' => 100,
+        'referral_enabled' => true,
+        'referral_level_1' => 0.5,
+        'referral_level_2' => 0.25,
+        'referral_level_3' => 0.25,
+        // Account verification: 'email' (link) or 'sms' (mobile OTP via the admin's own SMS gateway)
+        'verification_method' => 'email',
+        'sms_api_url' => '',
+        'sms_method' => 'GET',
+        'sms_api_key' => '',
+        'sms_sender_id' => '',
+        'sms_number_format' => '880',
+        'sms_success_text' => '',
+        'sms_otp_message' => 'আপনার Paikarinin ভেরিফিকেশন কোড: {code}। কোডটি ১০ মিনিট কার্যকর থাকবে, কাউকে বলবেন না।',
+        'vendor_commission_default' => 10, // % kept by Paikarinin from vendor sales
+        'invoice_shipping_note' => 'ডেলিভারি চার্জ পণ্যের ওজনের উপর পরিবর্তন হতে পারে।',
+        'fb_pixel_id' => '',
+        'fb_test_event_code' => '',
+        'fb_graph_version' => 'v26.0',
+        'product_units' => ['পিস', 'লিটার', 'গ্রাম', 'কেজি'],
         'customer_approval_required' => false,
         'guest_price_message' => 'পাইকারি দাম দেখতে লগইন করুন',
-        'unverified_price_message' => 'দাম দেখতে আপনার ইমেইল ভেরিফাই করুন',
+        'unverified_price_message' => 'দাম দেখতে আপনার অ্যাকাউন্ট ভেরিফাই করুন',
         'pending_approval_message' => 'আপনার অ্যাকাউন্ট অনুমোদনের অপেক্ষায় আছে',
         // Orders
-        'payment_methods' => ['cod', 'credit'],
+        'payment_methods' => ['cod'],
         'shipping_inside_dhaka' => 0,
         'shipping_outside_dhaka' => 0,
         'min_order_amount' => 0,
         'low_stock_threshold' => 10,
         'invoice_note' => 'পাইকারিনিন থেকে কেনাকাটার জন্য ধন্যবাদ।',
+        // Courier: Steadfast
+        'steadfast_enabled' => false,
+        'steadfast_base_url' => 'https://portal.packzy.com/api/v1',
+        'steadfast_api_key' => '',
+        'steadfast_secret_key' => '',
+        'steadfast_webhook_token' => '',
+        'steadfast_auto_cod_payment' => true,
+        // AI product descriptions (Claude API, key entered by the admin)
+        'ai_enabled' => false,
+        'ai_api_key' => '',
+        'ai_model' => 'claude-opus-5-5',
+        // Facebook Conversions API (server-side events)
+        'fb_capi_token' => '',
     ];
+
+    /** Stored encrypted at rest and never written to the activity log. */
+    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token', 'sms_api_key', 'ai_api_key'];
 
     public static function all(): array
     {
+        // Memoised per request/container: product lists call this once per product.
+        if (app()->bound('settings.resolved')) {
+            return app('settings.resolved');
+        }
+
         $stored = Cache::rememberForever(self::CACHE_KEY, function () {
             if (! Schema::hasTable('settings')) {
                 return [];
@@ -45,7 +89,26 @@ class Settings
             return Setting::query()->pluck('value', 'key')->all();
         });
 
-        return array_merge(self::DEFAULTS, $stored);
+        foreach (self::SECRETS as $secret) {
+            if (filled($stored[$secret] ?? null)) {
+                try {
+                    $stored[$secret] = Crypt::decryptString($stored[$secret]);
+                } catch (DecryptException) {
+                    $stored[$secret] = '';
+                }
+            }
+        }
+
+        $all = array_merge(self::DEFAULTS, $stored);
+        app()->instance('settings.resolved', $all);
+
+        return $all;
+    }
+
+    public static function flush(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+        app()->forgetInstance('settings.resolved');
     }
 
     public static function get(string $key, mixed $default = null): mixed
@@ -56,10 +119,12 @@ class Settings
     public static function set(string $key, mixed $value, string $group = 'general'): void
     {
         $old = self::all()[$key] ?? null;
-        Setting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => $group]);
+        $isSecret = in_array($key, self::SECRETS, true);
+        $stored = $isSecret && filled($value) ? Crypt::encryptString((string) $value) : $value;
+        Setting::updateOrCreate(['key' => $key], ['value' => $stored, 'group' => $group]);
+        self::flush();
         if ($old !== $value && auth()->check()) {
-            Activity::log('setting.updated', "সেটিং পরিবর্তন: {$key}", null, ['old' => $old, 'new' => $value]);
+            Activity::log('setting.updated', "সেটিং পরিবর্তন: {$key}", null, $isSecret ? [] : ['old' => $old, 'new' => $value]);
         }
-        Cache::forget(self::CACHE_KEY);
     }
 }

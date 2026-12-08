@@ -47,12 +47,13 @@
             <h2 class="mb-3 font-bold">অর্ডার সারাংশ</h2>
             <ul class="space-y-2 text-sm">
                 @foreach($lines as $line)
-                    <li class="flex justify-between gap-2"><span>{{ $line['product']->name }} × {{ $line['quantity'] }}</span><span>৳{{ number_format($line['line_total'], 2) }}</span></li>
+                    <li class="flex justify-between gap-2"><span>{{ $line['product']->name }}@if($line['variant']) ({{ $line['variant']->name }})@endif × {{ $line['quantity'] }}</span><span>৳{{ number_format($line['line_total'], 2) }}</span></li>
                 @endforeach
             </ul>
             <div class="mt-3 space-y-1 border-t border-gray-100 pt-3">
                 <p class="flex justify-between"><span>সাবটোটাল</span><span>৳{{ number_format($subtotal, 2) }}</span></p>
                 <p class="flex justify-between"><span>ডেলিভারি চার্জ</span><span data-ship>৳{{ number_format($shipping[old('shipping_area', 'outside_dhaka')], 2) }}</span></p>
+                @if(! empty($settings['invoice_shipping_note']))<p class="text-xs" style="color:#b45309">* {{ $settings['invoice_shipping_note'] }}</p>@endif
                 <p class="flex justify-between text-lg font-bold"><span>মোট</span><span data-grand data-subtotal="{{ $subtotal }}">৳{{ number_format($subtotal + $shipping[old('shipping_area', 'outside_dhaka')], 2) }}</span></p>
             </div>
             <button class="btn-accent mt-4 w-full">অর্ডার কনফার্ম করুন</button>

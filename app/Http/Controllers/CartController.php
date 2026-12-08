@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
 use App\Models\Product;
+use App\Services\FacebookConversions;
 use App\Services\OrderService;
 use App\Services\PricingService;
 use Illuminate\Http\RedirectResponse;
@@ -11,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Session cart: [product_id => quantity]. Prices are always recalculated, never stored. */
+/** Session cart: ["productId" or "productId:variantId" => quantity]. Prices are always recalculated, never stored. */
 class CartController extends Controller
 {
     private function cart(Request $request): array
@@ -24,17 +25,28 @@ class CartController extends Controller
         abort_unless($request->user()->canViewPrices(), 403, 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি।');
         $cart = $this->cart($request);
         $group = $request->user()->pricingGroup();
-        $products = Product::active()->whereIn('id', array_keys($cart))->with(['groupPrices', 'priceTiers'])->get();
+        $ids = collect(array_keys($cart))->map(fn ($k) => OrderService::parseKey((string) $k)[0])->unique();
+        $products = Product::active()->whereIn('id', $ids)->with(['groupPrices', 'priceTiers', 'activeVariants'])->get()->keyBy('id');
 
-        return $products->map(function (Product $p) use ($cart, $group, $pricing) {
-            $qty = (int) $cart[$p->id];
-            $unit = $pricing->unitPrice($p, $group, $qty);
+        return collect($cart)->map(function ($qty, $key) use ($products, $group, $pricing) {
+            [$productId, $variantId] = OrderService::parseKey((string) $key);
+            $p = $products->get($productId);
+            $variant = $variantId ? $p?->activeVariants->firstWhere('id', $variantId) : null;
+            if (! $p || ($variantId && ! $variant)) {
+                return null;
+            }
+            $qty = (int) $qty;
+            $unit = $pricing->unitPrice($p, $group, $qty, $variant);
+            $errors = $pricing->validateQuantity($p, $qty, $variant);
+            if (! $variant && $p->activeVariants->isNotEmpty()) {
+                $errors[] = 'ভ্যারিয়েশন (সাইজ/রং) বাছাই করে আবার যোগ করুন';
+            }
 
             return [
-                'product' => $p, 'quantity' => $qty, 'unit_price' => $unit,
-                'line_total' => round($unit * $qty, 2), 'errors' => $pricing->validateQuantity($p, $qty),
+                'key' => (string) $key, 'product' => $p, 'variant' => $variant, 'quantity' => $qty, 'unit_price' => $unit,
+                'line_total' => round($unit * $qty, 2), 'errors' => $errors,
             ];
-        })->all();
+        })->filter()->values()->all();
     }
 
     public function index(Request $request, PricingService $pricing): View
@@ -49,20 +61,36 @@ class CartController extends Controller
 
     public function add(Request $request, Product $product): RedirectResponse
     {
-        abort_unless($product->is_active, 404);
+        abort_unless($product->isAvailable(), 404);
+        if ($request->user()->isBackoffice() || $request->user()->isVendor()) {
+            return back()->withErrors(['qty' => 'অ্যাডমিন/স্টাফ অ্যাকাউন্ট দিয়ে কার্ট ব্যবহার হয় না। প্যানেলের "কাস্টমারের পক্ষে অর্ডার" ব্যবহার করুন।']);
+        }
         abort_unless($request->user()->canViewPrices(), 403, 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি।');
-        $qty = (int) $request->validate(['qty' => ['required', 'integer', 'min:1', 'max:1000000']])['qty'];
+        $data = $request->validate(['qty' => ['required', 'integer', 'min:1', 'max:1000000'], 'variant_id' => ['nullable', 'integer']]);
+        $qty = (int) $data['qty'];
+        $variant = null;
+        if ($product->hasVariants()) {
+            $variant = $product->activeVariants()->find($data['variant_id'] ?? 0);
+            if (! $variant) {
+                return back()->withErrors(['variant_id' => 'ভ্যারিয়েশন (সাইজ/রং) বাছাই করুন।'])->withInput();
+            }
+        }
+        $key = OrderService::lineKey(['product_id' => $product->id, 'variant_id' => $variant?->id]);
         $cart = $this->cart($request);
-        $cart[$product->id] = ($cart[$product->id] ?? 0) + $qty;
+        $cart[$key] = ($cart[$key] ?? 0) + $qty;
         $request->session()->put('cart', $cart);
+        app(FacebookConversions::class)->queueBrowser('AddToCart', [
+            'content_ids' => [$product->sku], 'content_type' => 'product', 'content_name' => $product->name,
+        ]);
 
-        return redirect()->route('cart.index')->with('status', "{$product->name} কার্টে যোগ হয়েছে।");
+        return redirect()->route('cart.index')->with('status', $product->name.($variant ? " ({$variant->name})" : '').' কার্টে যোগ হয়েছে।');
     }
 
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate(['qty' => ['array'], 'qty.*' => ['integer', 'min:0', 'max:1000000']]);
-        $cart = collect($data['qty'] ?? [])->map(fn ($q) => (int) $q)->filter(fn ($q) => $q > 0)->all();
+        $cart = collect($data['qty'] ?? [])->map(fn ($q) => (int) $q)->filter(fn ($q) => $q > 0)
+            ->filter(fn ($q, $key) => preg_match('/^\d+(:\d+)?$/', (string) $key))->all();
         $request->session()->put('cart', $cart);
 
         return back()->with('status', 'কার্ট আপডেট হয়েছে।');
@@ -71,7 +99,7 @@ class CartController extends Controller
     public function remove(Request $request, Product $product): RedirectResponse
     {
         $cart = $this->cart($request);
-        unset($cart[$product->id]);
+        unset($cart[OrderService::lineKey(['product_id' => $product->id, 'variant_id' => $request->input('variant_id')])]);
         $request->session()->put('cart', $cart);
 
         return back();
@@ -83,6 +111,8 @@ class CartController extends Controller
         if (! $lines) {
             return redirect()->route('cart.index');
         }
+
+        app(FacebookConversions::class)->queueBrowser('InitiateCheckout', ['num_items' => count($lines)], now: true);
 
         return view('store.checkout', [
             'lines' => $lines,
@@ -105,7 +135,11 @@ class CartController extends Controller
             'customer_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $lines = collect($this->cart($request))->map(fn ($qty, $id) => ['product_id' => $id, 'quantity' => $qty])->values()->all();
+        $lines = collect($this->cart($request))->map(function ($qty, $key) {
+            [$productId, $variantId] = OrderService::parseKey((string) $key);
+
+            return ['product_id' => $productId, 'variant_id' => $variantId, 'quantity' => $qty];
+        })->values()->all();
 
         $order = $orders->place(
             customer: $request->user(),
@@ -117,6 +151,12 @@ class CartController extends Controller
         );
 
         $request->session()->forget('cart');
+        $order->loadMissing('items');
+        app(FacebookConversions::class)->track('Purchase', [
+            'value' => (float) $order->total, 'currency' => 'BDT', 'content_type' => 'product',
+            'content_ids' => $order->items->pluck('sku')->filter()->values()->all(),
+            'num_items' => (int) $order->items->sum('quantity'),
+        ], 'order-'.$order->order_number, $request->user(), $request);
 
         return redirect()->route('orders.show', $order)->with('status', "অর্ডার {$order->order_number} সফলভাবে হয়েছে! শীঘ্রই আমরা যোগাযোগ করব।");
     }

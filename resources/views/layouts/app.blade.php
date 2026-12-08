@@ -9,12 +9,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/png" href="{{ asset('images/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#800000">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-facebook-pixel />
+    @stack('pixel')
 </head>
 <body class="flex min-h-screen flex-col bg-gray-50 text-gray-900 antialiased">
     <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
         <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-            <a href="{{ route('home') }}" class="shrink-0 text-xl font-bold text-brand-700">{{ $settings['site_name'] }}</a>
+            <a href="{{ route('home') }}" class="shrink-0" aria-label="{{ $settings['site_name'] }}">
+                <img src="{{ asset('images/logo.png') }}" alt="{{ $settings['site_name'] }}" class="hidden h-11 w-auto sm:block" width="190" height="48">
+                <img src="{{ asset('images/logo.png') }}" alt="{{ $settings['site_name'] }}" class="h-10 w-auto sm:hidden" width="159" height="40">
+            </a>
 
             <form action="{{ route('products.index') }}" class="hidden flex-1 md:block">
                 <input name="q" value="{{ request('q') }}" placeholder="পণ্য বা SKU খুঁজুন..." class="input py-2">
@@ -28,6 +37,9 @@
                     @endif
 <a href="{{ route('cart.index') }}" class="relative px-3 py-2 font-medium hover:text-brand-700">🛒 কার্ট @if($n = count(session('cart', [])))<span class="ml-1 rounded-full bg-accent-500 px-1.5 text-xs text-white">{{ $n }}</span>@endif</a>
                     <a href="{{ route('orders.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">আমার অর্ডার</a>
+                    @if(auth()->user()->isCustomer())
+                        <a href="{{ route('rewards.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">🎁 গিফট <span class="text-sm text-brand-700">({{ number_format(auth()->user()->points_balance) }})</span></a>
+                    @endif
                     <a href="{{ route('account.edit') }}" class="px-3 py-2 font-medium hover:text-brand-700">অ্যাকাউন্ট</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn-outline py-2">লগআউট</button></form>
                 @else
@@ -53,6 +65,9 @@
                     @endif
                     <a href="{{ route('cart.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🛒 কার্ট ({{ count(session('cart', [])) }})</a>
                     <a href="{{ route('orders.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অর্ডার</a>
+                    @if(auth()->user()->isCustomer())
+                        <a href="{{ route('rewards.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🎁 গিফট ও পয়েন্ট ({{ number_format(auth()->user()->points_balance) }})</a>
+                    @endif
                     <a href="{{ route('account.edit') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অ্যাকাউন্ট</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="w-full rounded-lg px-3 py-2 text-left hover:bg-gray-100">লগআউট</button></form>
                 @else
@@ -66,7 +81,7 @@
     @auth
         @if(auth()->user()->isCustomer() && ! auth()->user()->hasVerifiedEmail())
             <div class="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">
-                পাইকারি দাম দেখতে ইমেইল ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a>
+                পাইকারি দাম দেখতে অ্যাকাউন্ট ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a>
             </div>
         @endif
     @endauth
@@ -90,7 +105,7 @@
     <footer class="border-t border-gray-200 bg-white">
         <div class="mx-auto grid max-w-7xl gap-4 px-4 py-8 text-sm text-gray-600 sm:grid-cols-3">
             <div>
-                <p class="text-lg font-bold text-brand-700">{{ $settings['site_name'] }}</p>
+                <img src="{{ asset('images/logo.png') }}" alt="{{ $settings['site_name'] }}" class="h-12 w-auto" width="190" height="48" loading="lazy">
                 <p class="mt-1">বাংলাদেশের নির্ভরযোগ্য পাইকারি মার্কেটপ্লেস</p>
             </div>
             <div>
@@ -98,7 +113,12 @@
                 @if($settings['site_email'])<p>✉️ {{ $settings['site_email'] }}</p>@endif
                 @if($settings['site_address'])<p>📍 {{ $settings['site_address'] }}</p>@endif
             </div>
-            <p class="sm:text-right">© {{ date('Y') }} {{ $settings['site_name'] }}</p>
+            <div class="sm:text-right">
+                <p>© {{ date('Y') }} {{ $settings['site_name'] }}</p>
+                <p class="mt-1"><a href="{{ route('privacy') }}" class="hover:text-brand-700">প্রাইভেসি পলিসি</a> · <a href="{{ route('account.delete') }}" class="hover:text-brand-700">অ্যাকাউন্ট মুছুন</a></p>
+                <p class="mt-1"><a href="{{ route('vendor.register') }}" class="font-semibold hover:text-brand-700">VENDOR REGISTRATION</a></p>
+                <p class="mt-1"><a href="{{ url('/vendor/login') }}" class="font-semibold hover:text-brand-700">VENDOR LOGIN</a></p>
+            </div>
         </div>
     </footer>
 </body>

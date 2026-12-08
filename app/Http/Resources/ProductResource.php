@@ -23,10 +23,17 @@ class ProductResource extends JsonResource
             'short_description' => $this->short_description,
             'description' => $this->when($detail, $this->description),
             'image' => $this->imageUrl(),
+            'images' => $this->when($detail, fn () => $this->imageUrls()),
             'gallery' => $this->when($detail, fn () => collect($this->gallery ?? [])->map(fn ($p) => Storage::disk('public')->url($p))),
             'in_stock' => $this->inStock(),
             'category' => new CategoryResource($this->whenLoaded('category')),
             'pricing' => app(PricingService::class)->quote($this->resource, $request->user('sanctum')),
+            // Products with variants must be ordered with a variant_id. Price null = product price.
+            'variants' => $this->activeVariants->map(fn ($v) => [
+                'id' => $v->id, 'name' => $v->name, 'sku' => $v->sku, 'in_stock' => ! $this->track_stock || $v->stock_qty > 0,
+                'pricing' => $detail && $request->user('sanctum')?->canViewPrices()
+                    ? app(PricingService::class)->quote($this->resource, $request->user('sanctum'), null, $v) : null,
+            ])->values(),
         ];
     }
 }

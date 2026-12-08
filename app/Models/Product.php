@@ -19,8 +19,13 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'slug', 'sku', 'short_description', 'description', 'unit',
         'base_price', 'mrp', 'moq', 'order_step', 'stock_qty', 'track_stock', 'image', 'gallery',
-        'is_active', 'is_featured',
+        'is_active', 'is_featured', 'vendor_id', 'commission_percent', 'approval_status', 'rejection_reason', 'approved_at', 'approved_by',
     ];
+
+    public const APPROVAL = ['approved' => 'অনুমোদিত', 'pending' => 'অনুমোদনের অপেক্ষায়', 'rejected' => 'বাতিল'];
+
+    /** Fields whose change by a vendor sends the product back for approval (stock is not one). */
+    public const REVIEW_FIELDS = ['name', 'category_id', 'short_description', 'description', 'unit', 'base_price', 'mrp', 'moq', 'order_step', 'image', 'gallery', 'commission_percent'];
 
     protected function casts(): array
     {
@@ -34,6 +39,9 @@ class Product extends Model
             'gallery' => 'array',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
+            'vendor_id' => 'integer',
+            'commission_percent' => 'decimal:2',
+            'approved_at' => 'datetime',
         ];
     }
 
@@ -62,6 +70,53 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class);
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function activeVariants(): HasMany
+    {
+        return $this->variants()->where('is_active', true);
+    }
+
+    /** Products with variants must be ordered by variant. */
+    public function hasVariants(): bool
+    {
+        return $this->relationLoaded('activeVariants') ? $this->activeVariants->isNotEmpty() : $this->activeVariants()->exists();
+    }
+
+    /** With variants, product stock is the sum of all variant stock. */
+    public function syncVariantStock(): void
+    {
+        if ($this->variants()->exists()) {
+            $this->stock_qty = (int) $this->variants()->sum('stock_qty');
+            $this->saveQuietly();
+        }
+    }
+
+    /** Commission % on this product: its own rate, else the vendor's default. Null for Paikarinin's own products. */
+    public function commissionRate(): ?float
+    {
+        if ($this->vendor_id === null) {
+            return null;
+        }
+
+        return $this->commission_percent !== null ? (float) $this->commission_percent : $this->vendor?->commissionPercent();
+    }
+
+    /** Visible and orderable: active, approved, and its vendor (if any) is active. */
+    public function isAvailable(): bool
+    {
+        return $this->is_active && $this->approval_status === 'approved'
+            && ($this->vendor_id === null || $this->vendor?->isActive());
+    }
+
     public function groupPrices(): HasMany
     {
         return $this->hasMany(ProductGroupPrice::class);
@@ -74,7 +129,8 @@ class Product extends Model
 
     public function scopeActive(Builder $q): Builder
     {
-        return $q->where('is_active', true);
+        return $q->where('products.is_active', true)->where('products.approval_status', 'approved')
+            ->where(fn ($w) => $w->whereNull('products.vendor_id')->orWhereHas('vendor', fn ($v) => $v->where('status', 'active')));
     }
 
     public function scopeSearch(Builder $q, ?string $term): Builder
@@ -94,5 +150,20 @@ class Product extends Model
     public function imageUrl(): ?string
     {
         return $this->image ? Storage::disk('public')->url($this->image) : null;
+    }
+
+    /** Main image first, then gallery; only files that exist on the public disk. */
+    public function imagePaths(): array
+    {
+        return collect([$this->image, ...((array) $this->gallery)])
+            ->filter(fn ($p) => is_string($p) && $p !== '')
+            ->unique()
+            ->filter(fn ($p) => Storage::disk('public')->exists($p))
+            ->values()->all();
+    }
+
+    public function imageUrls(): array
+    {
+        return array_map(fn ($p) => Storage::disk('public')->url($p), $this->imagePaths());
     }
 }

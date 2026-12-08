@@ -20,6 +20,7 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         $key = Str::lower($credentials['email']).'|'.$request->ip();
 
@@ -39,6 +40,9 @@ class LoginController extends Controller
 
         if ($user->isBackoffice()) {
             return redirect()->intended('/admin');
+        }
+        if ($user->isVendor()) {
+            return redirect()->intended('/vendor');
         }
 
         return redirect()->intended(route('home'));

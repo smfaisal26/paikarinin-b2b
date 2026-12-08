@@ -90,6 +90,7 @@ class OrderServiceTest extends TestCase
 
     public function test_credit_limit_is_enforced(): void
     {
+        Settings::set('payment_methods', ['cod', 'credit']);
         $customer = User::factory()->create(['credit_limit' => 1000]);
         $product = Product::factory()->create(['base_price' => 100]);
 

@@ -19,6 +19,28 @@ class AdminPanelTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_dashboard_shows_date_and_customer_product_counts(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-07 10:00', 'Asia/Dhaka'));
+        User::factory()->create();                                   // verified customer
+        User::factory()->unverified()->create();                     // pending
+        Product::factory()->count(3)->create(['category_id' => Category::factory()->create()->id]);
+
+        $this->assertSame(1, User::pendingCustomers()->count());
+
+        Livewire::actingAs(User::factory()->admin()->create());
+        Livewire::test(\App\Filament\Widgets\TodayDate::class)->assertSee('সোমবার')->assertSee('৭ ডিসেম্বর ২০২৬');
+        Livewire::test(\App\Filament\Widgets\CustomerCatalogOverview::class)
+            ->assertSee('মোট কাস্টমার')->assertSee('পেন্ডিং কাস্টমার')->assertSee('মোট পণ্য');
+    }
+
+    public function test_product_unit_must_come_from_settings_list(): void
+    {
+        \App\Support\Settings::set('product_units', ['পিস', 'গজ']);
+        $this->assertSame(['পিস' => 'পিস', 'গজ' => 'গজ', 'ডজন' => 'ডজন'],
+            \App\Filament\Resources\Products\ProductResource::unitOptions('ডজন'));
+    }
+
     public function test_customer_cannot_access_admin_panel(): void
     {
         $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
@@ -63,7 +85,7 @@ class AdminPanelTest extends TestCase
 
         Livewire::test(CreateProduct::class)
             ->fillForm([
-                'name' => 'চালের বস্তা', 'sku' => 'RICE-25', 'unit' => 'বস্তা', 'base_price' => 1500, 'moq' => 5,
+                'name' => 'চালের বস্তা', 'sku' => 'RICE-25', 'unit' => 'কেজি', 'base_price' => 1500, 'moq' => 5,
                 'order_step' => 1, 'track_stock' => true, 'stock_qty' => 100, 'is_active' => true,
                 'groupPrices' => [['customer_group_id' => $gold->id, 'price' => 1400]],
                 'priceTiers' => [['min_qty' => 20, 'price' => 1450, 'customer_group_id' => null]],

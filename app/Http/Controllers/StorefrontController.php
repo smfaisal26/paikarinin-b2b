@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Services\PricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StorefrontController extends Controller
@@ -43,8 +45,8 @@ class StorefrontController extends Controller
 
     public function show(Product $product, PricingService $pricing): View
     {
-        abort_unless($product->is_active, 404);
-        $product->load(['category', 'groupPrices', 'priceTiers']);
+        abort_unless($product->isAvailable(), 404);
+        $product->load(['category', 'groupPrices', 'priceTiers', 'activeVariants']);
 
         return view('store.product', [
             'product' => $product,
@@ -52,11 +54,36 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function quote(Request $request, Product $product, PricingService $pricing): JsonResponse
+    /** Logged-in users can download all product photos (one file, or a zip). */
+    public function images(Product $product)
     {
-        abort_unless($product->is_active, 404);
-        $qty = (int) $request->validate(['qty' => ['required', 'integer', 'min:1', 'max:1000000']])['qty'];
+        abort_unless($product->isAvailable(), 404);
+        $paths = $product->imagePaths();
+        abort_if($paths === [], 404, 'এই পণ্যের কোনো ছবি নেই।');
 
-        return response()->json($pricing->quote($product, $request->user(), $qty));
+        $disk = Storage::disk('public');
+        $base = Str::slug($product->sku ?: $product->slug) ?: 'product';
+        if (count($paths) === 1) {
+            return response()->download($disk->path($paths[0]), $base.'.'.pathinfo($paths[0], PATHINFO_EXTENSION));
+        }
+
+        $zipPath = tempnam(sys_get_temp_dir(), 'pkimg');
+        $zip = new \ZipArchive;
+        abort_unless($zip->open($zipPath, \ZipArchive::OVERWRITE) === true, 500);
+        foreach ($paths as $i => $path) {
+            $zip->addFile($disk->path($path), sprintf('%s-%02d.%s', $base, $i + 1, pathinfo($path, PATHINFO_EXTENSION)));
+        }
+        $zip->close();
+
+        return response()->download($zipPath, $base.'-images.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
+    }
+
+    public function quote(Request $request, Product $product, PricingService $pricing, ?int $variant = null): JsonResponse
+    {
+        abort_unless($product->isAvailable(), 404);
+        $qty = (int) $request->validate(['qty' => ['required', 'integer', 'min:1', 'max:1000000']])['qty'];
+        $v = $variant ? $product->activeVariants()->findOrFail($variant) : null;
+
+        return response()->json($pricing->quote($product, $request->user(), $qty, $v));
     }
 }

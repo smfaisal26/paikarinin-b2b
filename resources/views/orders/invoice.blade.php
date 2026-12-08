@@ -59,7 +59,7 @@
             <thead><tr><th>#</th><th>পণ্য</th><th>SKU</th><th class="r">পরিমাণ</th><th class="r">দর</th><th class="r">মোট</th></tr></thead>
             <tbody>
                 @foreach($order->items as $i => $item)
-                    <tr><td>{{ $i + 1 }}</td><td>{{ $item->product_name }}</td><td>{{ $item->sku }}</td><td class="r">{{ $item->quantity }} {{ $item->unit }}</td><td class="r">৳{{ number_format($item->unit_price, 2) }}</td><td class="r">৳{{ number_format($item->line_total, 2) }}</td></tr>
+                    <tr><td>{{ $i + 1 }}</td><td>{{ $item->displayName() }}</td><td>{{ $item->sku }}</td><td class="r">{{ $item->quantity }} {{ $item->unit }}</td><td class="r">৳{{ number_format($item->unit_price, 2) }}</td><td class="r">৳{{ number_format($item->line_total, 2) }}</td></tr>
                 @endforeach
             </tbody>
         </table>
@@ -69,6 +69,7 @@
             @if($order->discount > 0)<div><span>ছাড়</span><span>-৳{{ number_format($order->discount, 2) }}</span></div>@endif
             <div><span>ডেলিভারি চার্জ</span><span>৳{{ number_format($order->shipping_charge, 2) }}</span></div>
             <div class="grand"><span>সর্বমোট</span><span>৳{{ number_format($order->total, 2) }}</span></div>
+            @if(! empty($settings['invoice_shipping_note']))<div style="font-size:11px;color:#b45309"><span>* {{ $settings['invoice_shipping_note'] }}</span></div>@endif
             <div><span>পরিশোধিত</span><span>৳{{ number_format($order->paid_amount, 2) }}</span></div>
             <div style="font-weight:600;color:#b91c1c"><span>বাকি</span><span>৳{{ number_format($order->due_amount, 2) }}</span></div>
         </div>

@@ -13,7 +13,7 @@ trait LogsBackofficeChanges
     protected static function bootLogsBackofficeChanges(): void
     {
         $label = fn ($m) => class_basename($m).' "'.($m->name ?? $m->order_number ?? $m->getKey()).'"';
-        $shouldLog = fn () => (bool) auth()->user()?->isBackoffice();
+        $shouldLog = fn () => (bool) (auth()->user()?->isBackoffice() || auth()->user()?->isVendor());
 
         static::created(function ($m) use ($label, $shouldLog) {
             if ($shouldLog()) {

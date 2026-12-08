@@ -6,6 +6,8 @@ use App\Actions\RegisterCustomer;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\AccountDeletionService;
+use App\Services\Sms\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -16,11 +18,15 @@ class AuthController extends Controller
 {
     public function register(Request $request, RegisterCustomer $action): JsonResponse
     {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate(RegisterCustomer::rules() + ['device_name' => ['nullable', 'string', 'max:100']]);
         $user = $action->handle(collect($data)->except('device_name')->all());
 
         return response()->json([
-            'message' => 'রেজিস্ট্রেশন সফল। ইমেইলে পাঠানো লিংকে ক্লিক করে ভেরিফাই করুন।',
+            'message' => OtpService::enabled()
+                ? 'রেজিস্ট্রেশন সফল। মোবাইলে পাঠানো ৬ সংখ্যার কোড দিয়ে ভেরিফাই করুন।'
+                : 'রেজিস্ট্রেশন সফল। ইমেইলে পাঠানো লিংকে ক্লিক করে ভেরিফাই করুন।',
+            'verification_method' => OtpService::enabled() ? 'sms' : 'email',
             'token' => $user->createToken($data['device_name'] ?? 'app')->plainTextToken,
             'user' => new UserResource($user),
         ], 201);
@@ -63,14 +69,48 @@ class AuthController extends Controller
         return response()->json(['message' => 'লগআউট হয়েছে']);
     }
 
-    public function resendVerification(Request $request): JsonResponse
+    /** Permanently close the account and erase personal details (orders are kept). */
+    public function deleteAccount(Request $request, AccountDeletionService $service): JsonResponse
+    {
+        $request->validate(['password' => ['required', 'string']]);
+        $user = $request->user();
+        if (! Hash::check($request->input('password'), $user->password)) {
+            throw ValidationException::withMessages(['password' => 'পাসওয়ার্ড সঠিক নয়।']);
+        }
+        if (! $user->isCustomer()) {
+            throw ValidationException::withMessages(['password' => 'স্টাফ বা এডমিন অ্যাকাউন্ট এখান থেকে মোছা যায় না।']);
+        }
+        $service->delete($user);
+
+        return response()->json(['message' => 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।']);
+    }
+
+    /** Resends the account verification: SMS OTP or email link, whichever admin chose. */
+    public function resendVerification(Request $request, OtpService $otp): JsonResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return response()->json(['message' => 'ইমেইল আগেই ভেরিফাই করা হয়েছে']);
+            return response()->json(['message' => 'অ্যাকাউন্ট আগেই ভেরিফাই করা হয়েছে', 'verification_method' => OtpService::enabled() ? 'sms' : 'email']);
+        }
+        if (OtpService::enabled()) {
+            $otp->send($request->user());
+
+            return response()->json(['message' => 'মোবাইলে নতুন কোড পাঠানো হয়েছে', 'verification_method' => 'sms', 'resend_after' => OtpService::RESEND_SECONDS]);
         }
         $request->user()->sendEmailVerificationNotification();
 
-        return response()->json(['message' => 'ভেরিফিকেশন লিংক আবার পাঠানো হয়েছে']);
+        return response()->json(['message' => 'ভেরিফিকেশন লিংক আবার পাঠানো হয়েছে', 'verification_method' => 'email']);
+    }
+
+    /** Mobile OTP check: POST {code}. On success the account is verified. */
+    public function verifyOtp(Request $request, OtpService $otp): JsonResponse
+    {
+        $data = $request->validate(['code' => ['required', 'digits:6']]);
+        $user = $request->user();
+        if (! $user->hasVerifiedEmail()) {
+            $otp->verify($user, $data['code']);
+        }
+
+        return response()->json(['message' => 'অ্যাকাউন্ট ভেরিফাই হয়েছে', 'user' => new UserResource($user->fresh()->load('customerGroup'))]);
     }
 
     public function forgotPassword(Request $request): JsonResponse

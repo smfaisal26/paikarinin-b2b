@@ -5,19 +5,28 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\VendorRegisterController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\PickupListController;
+use App\Http\Controllers\RewardController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
+Route::get('/privacy', [PageController::class, 'privacy'])->name('privacy');
+Route::get('/account/delete', [PageController::class, 'deleteAccount'])->name('account.delete');
+Route::delete('/account/delete', [PageController::class, 'destroyAccount'])->middleware(['auth', 'throttle:6,1'])->name('account.destroy');
 Route::get('/products', [StorefrontController::class, 'products'])->name('products.index');
 Route::get('/products/{product}', [StorefrontController::class, 'show'])->name('products.show');
-Route::get('/products/{product}/quote', [StorefrontController::class, 'quote'])->name('products.quote')->middleware('throttle:60,1');
+Route::get('/products/{product}/quote/{variant?}', [StorefrontController::class, 'quote'])->name('products.quote')->middleware('throttle:60,1');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/vendor-register', [VendorRegisterController::class, 'create'])->name('vendor.register');
+    Route::post('/vendor-register', [VendorRegisterController::class, 'store'])->middleware('throttle:6,1');
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store']);
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
@@ -31,8 +40,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
+    Route::post('/email/verify-otp', [EmailVerificationController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('verification.otp');
+    Route::post('/email/verify-phone', [EmailVerificationController::class, 'changePhone'])->middleware('throttle:6,1')->name('verification.phone');
 
+    Route::get('/products/{product}/images', [StorefrontController::class, 'images'])->middleware('throttle:30,1')->name('products.images');
     Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
+    Route::get('/admin-tools/pickup-list', PickupListController::class)->name('admin.pickup-list');
 
     Route::middleware('verified')->group(function () {
         Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -41,9 +54,13 @@ Route::middleware('auth')->group(function () {
         Route::delete('/cart/{product}', [CartController::class, 'remove'])->name('cart.remove');
         Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
         Route::post('/checkout', [CartController::class, 'placeOrder'])->middleware('throttle:10,1')->name('checkout.place');
-        Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
-        Route::get('/my-orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     });
+
+    Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/my-orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+
+    Route::get('/rewards', [RewardController::class, 'index'])->name('rewards.index');
+    Route::post('/rewards/{reward}/claim', [RewardController::class, 'claim'])->middleware(['verified', 'throttle:10,1'])->name('rewards.claim');
 
     Route::get('/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');

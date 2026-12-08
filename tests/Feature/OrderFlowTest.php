@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\OrderService;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -46,6 +47,7 @@ class OrderFlowTest extends TestCase
 
     public function test_api_order_lifecycle(): void
     {
+        Settings::set('payment_methods', ['cod', 'credit']);
         $customer = User::factory()->create(['credit_limit' => 5000]);
         $product = Product::factory()->create(['base_price' => 100]);
         $token = $customer->createToken('t')->plainTextToken;
