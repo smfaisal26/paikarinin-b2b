@@ -59,10 +59,10 @@
             </a>
 
             <nav class="ds-nav ml-auto hidden items-center gap-2 md:flex">
-                <a href="{{ route('courses.index') }}" class="px-3 py-2 font-medium hover:text-brand-700 {{ request()->routeIs('courses.*') ? 'active' : '' }}">সব কোর্স</a>
+                <a href="{{ route('courses.index') }}" class="px-3 py-2 font-medium hover:text-brand-700 {{ request()->routeIs('courses.*') ? 'active' : '' }}">সব স্কিল</a>
                 @auth
                     @if(auth()->user()->isCustomer())
-                        <a href="{{ route('learn.index') }}" class="px-3 py-2 font-medium hover:text-brand-700 {{ request()->routeIs('learn.*') ? 'active' : '' }}">আমার কোর্স</a>
+                        <a href="{{ route('learn.index') }}" class="px-3 py-2 font-medium hover:text-brand-700 {{ request()->routeIs('learn.*') ? 'active' : '' }}">আমার স্কিল</a>
                         <a href="{{ route('partner.index') }}" class="px-3 py-2 font-medium hover:text-brand-700 {{ request()->routeIs('partner.*') ? 'active' : '' }}">পার্টনার</a>
                     @endif
                     <a href="{{ route('account.edit') }}" class="px-3 py-2 font-medium hover:text-brand-700">অ্যাকাউন্ট</a>
@@ -80,10 +80,10 @@
 
         <div id="mobile-menu" class="hidden border-t border-gray-100 px-4 pb-4 md:hidden">
             <div class="flex flex-col gap-1 pt-2">
-                <a href="{{ route('courses.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">📚 সব কোর্স</a>
+                <a href="{{ route('courses.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">📚 সব স্কিল</a>
                 @auth
                     @if(auth()->user()->isCustomer())
-                        <a href="{{ route('learn.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🎓 আমার কোর্স</a>
+                        <a href="{{ route('learn.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🎓 আমার স্কিল</a>
                         <a href="{{ route('partner.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">🤝 পার্টনার</a>
                     @endif
                     <a href="{{ route('account.edit') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">আমার অ্যাকাউন্ট</a>
