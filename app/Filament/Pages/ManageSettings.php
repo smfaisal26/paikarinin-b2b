@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Filament\Concerns\AdminOnly;
 use App\Services\Courier\SteadfastService;
 use App\Services\Sms\SmsService;
+use App\Services\Ai\ProductDescriptionWriter;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -88,6 +89,14 @@ class ManageSettings extends Page
                         ->helperText('যেমন: success বা 202। খালি রাখলে শুধু সার্ভারের উত্তর ঠিক আছে কিনা দেখা হবে।'),
                     Textarea::make('sms_otp_message')->label('OTP মেসেজ')->rows(2)->required()->columnSpanFull()
                         ->helperText('{code} এর জায়গায় ৬ সংখ্যার কোড বসবে।'),
+                ]),
+            Section::make('AI প্রোডাক্ট বিবরণ')->columns(2)
+                ->description('চালু করলে পণ্য যোগ/এডিটের সময় "বিস্তারিত" ঘরের পাশে "AI দিয়ে লিখুন" বাটন আসবে। নাম আর সংক্ষিপ্ত বিবরণ থেকে বাংলায় বিস্তারিত লিখে দেবে। Claude API Key পাবেন platform.claude.com থেকে । খরচ আনুমানিক: Opus-এ প্রতি বিবরণে ৫-৭ টাকা, Sonnet-এ ৩ টাকার মতো, Haiku-তে ১ টাকারও কম।')
+                ->schema([
+                    Toggle::make('ai_enabled')->label('AI দিয়ে বিবরণ লেখা চালু')->columnSpanFull(),
+                    TextInput::make('ai_api_key')->label('Claude API Key')->password()->revealable()->autocomplete('new-password')
+                        ->placeholder(fn () => filled(Settings::get('ai_api_key')) ? '•••••• সেভ করা আছে (বদলাতে নতুন দিন)' : 'sk-ant-... দিন'),
+                    Select::make('ai_model')->label('মডেল')->required()->options(ProductDescriptionWriter::MODELS),
                 ]),
             Section::make('দাম দেখার নিয়ম')->schema([
                 Toggle::make('customer_approval_required')->label('অ্যাকাউন্ট ভেরিফাইয়ের পর অ্যাডমিন অনুমোদনও লাগবে')

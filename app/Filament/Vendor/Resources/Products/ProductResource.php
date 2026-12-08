@@ -3,6 +3,7 @@
 namespace App\Filament\Vendor\Resources\Products;
 
 use App\Filament\Resources\Products\ProductResource as AdminProductResource;
+use App\Filament\Support\AiDescriptionAction;
 use App\Filament\Support\ProductParts;
 use App\Models\Category;
 use App\Models\Product;
@@ -68,7 +69,8 @@ class ProductResource extends Resource
                     ->options(fn (?Product $record): array => AdminProductResource::unitOptions($record?->unit))
                     ->default(fn (): ?string => array_values((array) Settings::get('product_units'))[0] ?? 'পিস'),
                 Textarea::make('short_description')->label('সংক্ষিপ্ত বিবরণ')->rows(2)->columnSpanFull(),
-                Textarea::make('description')->label('বিস্তারিত')->rows(6)->columnSpanFull(),
+                Textarea::make('description')->label('বিস্তারিত')->rows(10)->columnSpanFull()
+                    ->hintAction(AiDescriptionAction::make()),
             ]),
             Section::make('স্ট্যাটাস')->columnSpan(1)->schema([
                 TextEntry::make('approval_status')->label('অনুমোদন')->badge()->visibleOn('edit')

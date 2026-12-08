@@ -63,12 +63,16 @@ class Settings
         'steadfast_secret_key' => '',
         'steadfast_webhook_token' => '',
         'steadfast_auto_cod_payment' => true,
+        // AI product descriptions (Claude API, key entered by the admin)
+        'ai_enabled' => false,
+        'ai_api_key' => '',
+        'ai_model' => 'claude-opus-5-5',
         // Facebook Conversions API (server-side events)
         'fb_capi_token' => '',
     ];
 
     /** Stored encrypted at rest and never written to the activity log. */
-    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token', 'sms_api_key'];
+    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token', 'sms_api_key', 'ai_api_key'];
 
     public static function all(): array
     {

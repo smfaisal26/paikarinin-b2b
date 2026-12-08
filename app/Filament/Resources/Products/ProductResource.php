@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\StaffCannotDelete;
+use App\Filament\Support\AiDescriptionAction;
 use App\Filament\Support\ProductParts;
 use App\Models\Product;
 use App\Services\VendorService;
@@ -92,7 +93,8 @@ class ProductResource extends Resource
                     ->default(fn (): ?string => array_values((array) Settings::get('product_units'))[0] ?? 'পিস')
                     ->helperText('একক যোগ বা বদলাতে: সেটিংস › পণ্যের একক'),
                 Textarea::make('short_description')->label('সংক্ষিপ্ত বিবরণ')->rows(2)->columnSpanFull(),
-                Textarea::make('description')->label('বিস্তারিত')->rows(6)->columnSpanFull(),
+                Textarea::make('description')->label('বিস্তারিত')->rows(10)->columnSpanFull()
+                    ->hintAction(AiDescriptionAction::make()),
             ]),
 
             Section::make('স্ট্যাটাস')->columnSpan(1)->schema([
