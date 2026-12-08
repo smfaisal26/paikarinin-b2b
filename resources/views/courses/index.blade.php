@@ -7,7 +7,7 @@
                 <div class="ds-step"><b>১. ভর্তি হন</b><span>আপনার পছন্দের কোর্স বেছে নিন</span></div>
                 <div class="ds-step"><b>২. প্রতিদিন শিখুন</b><span>ভিডিও, কুইজ আর অ্যাসাইনমেন্ট</span></div>
                 <div class="ds-step"><b>৩. সার্টিফিকেট</b><span>কোর্স শেষে অনলাইন সার্টিফিকেট</span></div>
-                <div class="ds-step"><b>৪. আয় শুরু</b><span>পাইকারি দামে পণ্য নিয়ে বিক্রি</span></div>
+                <div class="ds-step"><b>৪. আয় শুরু</b><span>ঘরে বসেই আয় শুরু করুন</span></div>
             </div>
         </section>
     @endif
