@@ -1,4 +1,4 @@
-<x-auth-card title="পাইকারি অ্যাকাউন্ট খুলুন">
+<x-auth-card :title="($onSkillSite ?? false) ? 'ফ্রি অ্যাকাউন্ট খুলুন' : 'পাইকারি অ্যাকাউন্ট খুলুন'">
     <form method="POST" action="{{ route('register') }}">
         @csrf
         <x-field name="name" label="আপনার নাম *" required autofocus />

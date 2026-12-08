@@ -1,4 +1,4 @@
-@php($tabs = ['courses.index' => '📚 সব স্কিল', 'learn.index' => '🎓 আমার স্কিল', 'partner.index' => '🤝 পার্টনার'])
+@php($tabs = ['courses.index' => '📚 সব কোর্স', 'learn.index' => '🎓 আমার কোর্স', 'partner.index' => '🤝 পার্টনার'])
 @auth
     @if(auth()->user()->isCustomer())
         <div class="mb-5 flex gap-2 overflow-x-auto border-b border-gray-200">

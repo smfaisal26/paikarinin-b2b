@@ -1,4 +1,17 @@
 <x-app-layout title="লার্নিং অ্যান্ড আর্নিং">
+    @if($onSkillSite ?? false)
+        <section class="ds-hero mb-6">
+            <span class="ds-pill">Paikarinin রিসেলার প্রোগ্রাম</span>
+            <h1 class="mt-3">ডিজিটাল স্কিল শিখুন,<br>রিসেলার হয়ে আয় শুরু করুন</h1>
+            <p class="mt-3">অনলাইনে পণ্য বিক্রি, ফেসবুক পেজ চালানো, কনটেন্ট আর মার্কেটিং: হাতে-কলমে শিখুন। কোর্স শেষে Paikarinin-এর পাইকারি পণ্য নিয়ে নিজের ব্যবসা শুরু করুন।</p>
+            <div class="ds-steps">
+                <div class="ds-step"><b>১. ভর্তি হন</b><span>আপনার পছন্দের কোর্স বেছে নিন</span></div>
+                <div class="ds-step"><b>২. প্রতিদিন শিখুন</b><span>ভিডিও, কুইজ আর অ্যাসাইনমেন্ট</span></div>
+                <div class="ds-step"><b>৩. সার্টিফিকেট</b><span>কোর্স শেষে অনলাইন সার্টিফিকেট</span></div>
+                <div class="ds-step"><b>৪. আয় শুরু</b><span>রিসেলার হয়ে পাইকারি দামে বিক্রি</span></div>
+            </div>
+        </section>
+    @endif
     @include('learn._tabs')
     <div class="mb-5">
         <h1 class="text-2xl font-bold">🎓 লার্নিং অ্যান্ড আর্নিং (Learning &amp; Earning)</h1>

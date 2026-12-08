@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Academy subdomain for courses (defaults to digitalskill.<APP_URL host>).
+    'skill_host' => env('SKILL_HOST'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
