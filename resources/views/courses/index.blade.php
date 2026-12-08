@@ -3,7 +3,6 @@
         <section class="ds-hero mb-6">
             <span class="ds-pill">Paikarinin স্কিল প্রোগ্রাম</span>
             <h1 class="mt-3">ডিজিটাল স্কিল শিখুন,<br>নিজের আয় শুরু করুন</h1>
-            <p class="mt-3">অনলাইনে পণ্য বিক্রি, ফেসবুক পেজ চালানো, কনটেন্ট আর মার্কেটিং: হাতে-কলমে শিখুন। কোর্স শেষে Paikarinin-এর পাইকারি পণ্য নিয়ে নিজের ব্যবসা শুরু করুন।</p>
             <div class="ds-steps">
                 <div class="ds-step"><b>১. ভর্তি হন</b><span>আপনার পছন্দের কোর্স বেছে নিন</span></div>
                 <div class="ds-step"><b>২. প্রতিদিন শিখুন</b><span>ভিডিও, কুইজ আর অ্যাসাইনমেন্ট</span></div>
