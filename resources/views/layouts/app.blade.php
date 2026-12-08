@@ -32,7 +32,7 @@
             <nav class="ml-auto hidden items-center gap-2 md:flex">
                 <a href="{{ route('products.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">সব পণ্য</a>
                 @if($settings['courses_enabled'] ?? true)
-                    <a href="{{ route('courses.index') }}" class="px-2 py-2 text-sm text-gray-600 hover:text-brand-700">🎓 রিসেলার হন / স্কিল শিখুন</a>
+                    <a href="{{ route('courses.index') }}" class="px-2 py-2 text-sm text-gray-600 hover:text-brand-700">🎓 স্কিল শিখুন</a>
                 @endif
                 @auth
                     @if(auth()->user()->isBackoffice())
@@ -63,7 +63,7 @@
             <div class="flex flex-col gap-1">
                 <a href="{{ route('products.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">সব পণ্য</a>
                 @if($settings['courses_enabled'] ?? true)
-                    <a href="{{ route('courses.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">🎓 রিসেলার হন / স্কিল শিখুন</a>
+                    <a href="{{ route('courses.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">🎓 স্কিল শিখুন</a>
                 @endif
                 @auth
                     @if(auth()->user()->isBackoffice())
@@ -125,7 +125,7 @@
                 <p class="mt-1"><a href="{{ route('vendor.register') }}" class="font-semibold hover:text-brand-700">VENDOR REGISTRATION</a></p>
                 <p class="mt-1"><a href="{{ url('/vendor/login') }}" class="font-semibold hover:text-brand-700">VENDOR LOGIN</a></p>
                 @if($settings['courses_enabled'] ?? true)
-                    <p class="mt-1"><a href="{{ route('courses.index') }}" class="hover:text-brand-700">🎓 Digital Skill: রিসেলার প্রশিক্ষণ</a></p>
+                    <p class="mt-1"><a href="{{ route('courses.index') }}" class="hover:text-brand-700">🎓 Digital Skill: স্কিল শিখুন</a></p>
                 @endif
             </div>
         </div>

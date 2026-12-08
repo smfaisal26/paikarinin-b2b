@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title.' | ' : '' }}Digital Skill - {{ $settings['site_name'] }}</title>
-    <meta name="description" content="{{ $description ?? 'ডিজিটাল স্কিল শিখুন, রিসেলার হয়ে আয় শুরু করুন। Paikarinin-এর প্রশিক্ষণ প্ল্যাটফর্ম।' }}">
+    <meta name="description" content="{{ $description ?? 'ডিজিটাল স্কিল শিখুন, নিজের আয় শুরু করুন। Paikarinin-এর প্রশিক্ষণ প্ল্যাটফর্ম।' }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@
 <body class="flex min-h-screen flex-col text-gray-900 antialiased">
     <div class="ds-top hidden text-sm md:block">
         <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-1.5">
-            <span>Paikarinin-এর রিসেলার প্রশিক্ষণ প্ল্যাটফর্ম</span>
+            <span>Paikarinin-এর স্কিল ট্রেনিং প্ল্যাটফর্ম</span>
             <a href="{{ $shop }}" class="ml-auto">🛒 পাইকারি পণ্য কিনুন: Paikarinin.com →</a>
         </div>
     </div>
@@ -126,7 +126,7 @@
         <div class="mx-auto grid max-w-7xl gap-4 px-4 py-8 text-sm sm:grid-cols-3">
             <div>
                 <p class="text-lg font-semibold text-white">🎓 Digital Skill</p>
-                <p class="mt-1">শিখুন, রিসেলার হন, আয় করুন।</p>
+                <p class="mt-1">শিখুন, কাজে লাগান, আয় করুন।</p>
             </div>
             <div>
                 @if($settings['site_phone'])<p>📞 {{ $settings['site_phone'] }}</p>@endif

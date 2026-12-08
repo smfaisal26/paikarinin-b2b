@@ -36,7 +36,7 @@ class SkillSiteTest extends TestCase
 
     public function test_shop_keeps_only_a_small_link_to_the_academy(): void
     {
-        $this->get('/')->assertOk()->assertSee('রিসেলার হন / স্কিল শিখুন')->assertSee($this->academy, false)
+        $this->get('/')->assertOk()->assertSee('স্কিল শিখুন')->assertDontSee('রিসেলার')->assertSee($this->academy, false)
             ->assertDontSee('লার্নিং অ্যান্ড আর্নিং');
     }
 
