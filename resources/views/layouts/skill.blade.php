@@ -57,6 +57,7 @@
                 <span class="ds-logo-mark">🎓</span>
                 <span><span class="ds-logo-name block">Digital Skill</span><span class="ds-logo-sub block">by Paikarinin</span></span>
             </a>
+            <x-beta-badge />
 
             <nav class="ds-nav ml-auto hidden items-center gap-2 md:flex">
                 <a href="{{ route('courses.index') }}" class="px-3 py-2 font-medium hover:text-brand-700 {{ request()->routeIs('courses.*') ? 'active' : '' }}">সব স্কিল</a>

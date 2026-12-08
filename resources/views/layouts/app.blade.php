@@ -24,6 +24,7 @@
                 <img src="{{ asset('images/logo.png') }}" alt="{{ $settings['site_name'] }}" class="hidden h-11 w-auto sm:block" width="190" height="48">
                 <img src="{{ asset('images/logo.png') }}" alt="{{ $settings['site_name'] }}" class="h-10 w-auto sm:hidden" width="159" height="40">
             </a>
+            <x-beta-badge />
 
             <form action="{{ route('products.index') }}" class="hidden flex-1 md:block">
                 <input name="q" value="{{ request('q') }}" placeholder="পণ্য বা SKU খুঁজুন..." class="input py-2">
