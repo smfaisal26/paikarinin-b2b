@@ -9,6 +9,7 @@ class Permissions
         'vendors.manage' => 'ভেন্ডর তৈরি ও এডিট',
         'products.approve' => 'ভেন্ডরের পণ্য অনুমোদন',
         'orders.courier' => 'কুরিয়ার বুকিং (Steadfast)',
+        'orders.delete' => 'অর্ডার ডিলিট',
         'vendors.finance' => 'ভেন্ডরের হিসাব ও পেমেন্ট',
         'vendors.pickup' => 'ভেন্ডর পিকআপ ও ওয়্যারহাউজ',
         'courses.manage' => 'কোর্স, শিক্ষার্থী ও ভর্তি পরিচালনা',

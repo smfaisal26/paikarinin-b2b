@@ -275,8 +275,23 @@ class OrderResource extends Resource
                 ViewAction::make(),
                 Action::make('invoice')->label('ইনভয়েস')->icon(Heroicon::OutlinedPrinter)
                     ->url(fn (Order $r) => route('orders.invoice', $r))->openUrlInNewTab(),
+                static::deleteOrderAction(),
             ])
             ->toolbarActions([
+                BulkAction::make('deleteOrders')->label('ডিলিট')->icon(Heroicon::OutlinedTrash)->color('danger')
+                    ->visible(fn () => static::canDeleteOrders())
+                    ->requiresConfirmation()->modalHeading('বাছাই করা অর্ডারগুলো ডিলিট করবেন?')
+                    ->modalDescription(static::DELETE_WARNING)
+                    ->schema([Textarea::make('reason')->label('ডিলিটের কারণ')->required()->maxLength(255)->rows(2)])
+                    ->modalSubmitActionLabel('হ্যাঁ, ডিলিট করুন')
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (Collection $records, array $data) {
+                        abort_unless(static::canDeleteOrders(), 403);
+                        foreach ($records as $order) {
+                            app(OrderService::class)->delete($order, $data['reason']);
+                        }
+                        Notification::make()->title($records->count().'টি অর্ডার ডিলিট হয়েছে')->success()->send();
+                    }),
                 BulkAction::make('sendSteadfast')->label('Steadfast-এ পাঠান')->icon(Heroicon::OutlinedTruck)
                     ->visible(fn () => app(SteadfastService::class)->isConfigured())
                     ->requiresConfirmation()
@@ -321,6 +336,29 @@ class OrderResource extends Resource
             'create' => Pages\CreateOrder::route('/create'),
             'view' => Pages\ViewOrder::route('/{record}'),
         ];
+    }
+
+    public const DELETE_WARNING = 'অর্ডার লিস্ট, রিপোর্ট আর কাস্টমারের হিসাব থেকে সরে যাবে। স্টক ফেরত যাবে। ডেলিভারি হওয়া অর্ডার হলে তার পয়েন্ট, রেফারেল কমিশন আর ভেন্ডরের আয়ও কেটে নেওয়া হবে। কুরিয়ারে বুক করা থাকলে Steadfast থেকে আলাদা করে বাতিল করুন। রেকর্ড অ্যাক্টিভিটি লগে থাকবে।';
+
+    public static function canDeleteOrders(): bool
+    {
+        return (bool) auth()->user()?->hasPermission('orders.delete');
+    }
+
+    public static function deleteOrderAction(): Action
+    {
+        return Action::make('deleteOrder')->label('ডিলিট')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn () => static::canDeleteOrders())
+            ->requiresConfirmation()
+            ->modalHeading(fn (Order $record) => "অর্ডার {$record->order_number} ডিলিট করবেন?")
+            ->modalDescription(static::DELETE_WARNING)
+            ->schema([Textarea::make('reason')->label('ডিলিটের কারণ')->required()->maxLength(255)->rows(2)])
+            ->modalSubmitActionLabel('হ্যাঁ, ডিলিট করুন')
+            ->action(function (Order $record, array $data) {
+                abort_unless(static::canDeleteOrders(), 403);
+                app(OrderService::class)->delete($record, $data['reason']);
+                Notification::make()->title("অর্ডার {$record->order_number} ডিলিট হয়েছে")->success()->send();
+            });
     }
 
     /** Header actions shared by the view page. */

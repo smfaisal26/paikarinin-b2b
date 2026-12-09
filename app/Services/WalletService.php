@@ -139,6 +139,21 @@ class WalletService
         }
     }
 
+    /** Takes back order referral commissions when the order is deleted. Balance may go negative. */
+    public function reverseReferral(Order $order): void
+    {
+        if (WalletTransaction::where('order_id', $order->id)->where('type', 'referral_reversal')->exists()) {
+            return;
+        }
+        foreach (WalletTransaction::where('order_id', $order->id)->where('type', 'referral')->get() as $tx) {
+            if ($tx->user) {
+                $this->record($tx->user, -1 * (float) $tx->amount, 'referral_reversal', "অর্ডার {$order->order_number} ডিলিট", [
+                    'order_id' => $order->id, 'source_user_id' => $tx->source_user_id, 'level' => $tx->level,
+                ]);
+            }
+        }
+    }
+
     /** Admin adds (+) or removes/pays out (-) money. */
     public function adjust(User $user, float $amount, string $note): WalletTransaction
     {

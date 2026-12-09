@@ -51,6 +51,7 @@ class VendorOrderResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('vendor_id', auth()->user()?->vendor_id ?? 0)
+            ->whereHas('order') // hides parts of deleted orders
             ->with(['order' => fn ($q) => $q->select(self::ORDER_COLUMNS)]);
     }
 

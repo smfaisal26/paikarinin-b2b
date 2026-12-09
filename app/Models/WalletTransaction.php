@@ -11,6 +11,7 @@ class WalletTransaction extends Model
         'referral' => 'রেফারেল কমিশন',
         'course_referral' => 'কোর্স রেফারেল কমিশন',
         'course_reversal' => 'কোর্স বাতিল: কমিশন ফেরত',
+        'referral_reversal' => 'অর্ডার ডিলিট: কমিশন ফেরত',
         'adjusted' => 'অ্যাডমিন সমন্বয়/পরিশোধ',
     ];
 

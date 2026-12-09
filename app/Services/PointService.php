@@ -63,6 +63,20 @@ class PointService
         return $this->record($order->customer, $points, 'earned', "অর্ডার {$order->order_number}", ['order_id' => $order->id]);
     }
 
+    /** Takes back points earned on an order that is being deleted. Balance may go negative. */
+    public function reverseForOrder(Order $order): void
+    {
+        $earned = PointTransaction::where('order_id', $order->id)->where('type', 'earned')->get();
+        if ($earned->isEmpty() || PointTransaction::where('order_id', $order->id)->where('type', 'reversed')->exists()) {
+            return;
+        }
+        foreach ($earned as $tx) {
+            if ($tx->user) {
+                $this->record($tx->user, -1 * (int) $tx->points, 'reversed', "অর্ডার {$order->order_number} ডিলিট", ['order_id' => $order->id]);
+            }
+        }
+    }
+
     public function claim(User $user, Reward $reward, ?string $note = null): RewardClaim
     {
         return DB::transaction(function () use ($user, $reward, $note) {

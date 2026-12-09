@@ -21,6 +21,8 @@ class ViewOrder extends ViewRecord
             OrderResource::paymentAction(),
             Action::make('invoice')->label('ইনভয়েস প্রিন্ট')->icon(Heroicon::OutlinedPrinter)->color('gray')
                 ->url(fn () => route('orders.invoice', $this->record))->openUrlInNewTab(),
+            OrderResource::deleteOrderAction()
+                ->after(fn () => $this->redirect(OrderResource::getUrl('index'))),
         ];
     }
 }

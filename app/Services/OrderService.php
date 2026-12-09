@@ -348,6 +348,40 @@ class OrderService
         });
     }
 
+    /**
+     * Deletes an order (soft delete, the row stays for the books). An open order gets its stock back;
+     * a delivered one also gives back the points, referral commission and vendor earnings it created.
+     */
+    public function delete(Order $order, string $reason): void
+    {
+        DB::transaction(function () use ($order, $reason) {
+            $order = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($order->trashed()) {
+                return; // already deleted (double click / two admins)
+            }
+            $order->load('items');
+
+            if (! $order->status->isClosedWithoutSale()) {
+                foreach ($order->items as $item) {
+                    if ($item->product && $item->product->track_stock) {
+                        $variant = $item->variant_id ? ProductVariant::find($item->variant_id) : null;
+                        $this->inventory->move($item->product, $item->quantity, 'cancel', $order, 'অর্ডার ডিলিট', $variant);
+                    }
+                }
+            }
+            app(VendorService::class)->reverseSales($order);
+            app(PointService::class)->reverseForOrder($order);
+            app(WalletService::class)->reverseReferral($order);
+
+            $order->forceFill(['deleted_by' => auth()->id(), 'delete_reason' => mb_substr($reason, 0, 255)])->save();
+            $order->delete();
+
+            Activity::log('order.deleted', "অর্ডার {$order->order_number} ডিলিট ({$order->status->label()}, ৳{$order->total}): {$reason}", $order, [
+                'status' => $order->status->value, 'total' => (float) $order->total, 'reason' => $reason,
+            ]);
+        });
+    }
+
     public function recordPayment(Order $order, float $amount, string $method, ?string $reference = null, ?string $note = null): Payment
     {
         if ($order->isCancelled()) {

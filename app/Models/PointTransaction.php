@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PointTransaction extends Model
 {
-    public const TYPES = ['earned' => 'অর্ডার থেকে পেয়েছেন', 'redeemed' => 'গিফটে খরচ', 'adjusted' => 'অ্যাডমিন সমন্বয়'];
+    public const TYPES = ['earned' => 'অর্ডার থেকে পেয়েছেন', 'redeemed' => 'গিফটে খরচ', 'adjusted' => 'অ্যাডমিন সমন্বয়', 'reversed' => 'অর্ডার ডিলিট: পয়েন্ট ফেরত'];
 
     protected $fillable = ['user_id', 'points', 'type', 'order_id', 'reward_claim_id', 'note', 'created_by'];
 
