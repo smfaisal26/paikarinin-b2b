@@ -8,6 +8,7 @@ use App\Filament\Support\ProductParts;
 use App\Models\Product;
 use App\Services\VendorService;
 use App\Support\Settings;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -107,8 +108,8 @@ class ProductResource extends Resource
                     ->helperText(fn (?Product $record) => $record?->rejection_reason ? 'কারণ: '.$record->rejection_reason : null),
                 Toggle::make('is_active')->label('ওয়েবসাইটে দেখাবে')->default(true),
                 Toggle::make('is_featured')->label('বিশেষ পণ্য (হোমপেজে)'),
-                FileUpload::make('image')->label('প্রধান ছবি')->image()->disk('public')->directory('products')->imageEditor(),
-                FileUpload::make('gallery')->label('আরও ছবি')->image()->multiple()->reorderable()->disk('public')->directory('products'),
+                FileUpload::make('image')->label('প্রধান ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('products')->imageEditor(),
+                FileUpload::make('gallery')->label('আরও ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->multiple()->reorderable()->disk('public')->directory('products'),
             ]),
 
             Section::make('দাম ও অর্ডার নিয়ম')->columnSpan(2)->columns(3)->schema([

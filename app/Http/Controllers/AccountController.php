@@ -16,13 +16,18 @@ class AccountController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $request->user()->update($request->validate([
+        $user = $request->user();
+        $user->fill($request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^(\+?88)?01[3-9]\d{8}$/'],
             'business_name' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
             'city' => ['nullable', 'string', 'max:100'],
         ]));
+        if ($user->isDirty('phone')) {
+            $user->phone_verified_at = null; // a new number is not OTP-verified
+        }
+        $user->save();
 
         return back()->with('status', 'প্রোফাইল আপডেট হয়েছে।');
     }

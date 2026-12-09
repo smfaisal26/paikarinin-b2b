@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Categories;
 
 use App\Filament\Concerns\StaffCannotDelete;
 use App\Models\Category;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -42,7 +43,7 @@ class CategoryResource extends Resource
             TextInput::make('slug')->label('Slug (খালি রাখলে অটো)')->unique(ignoreRecord: true)->maxLength(255),
             Select::make('parent_id')->label('প্যারেন্ট ক্যাটাগরি')->relationship('parent', 'name')->searchable()->preload(),
             TextInput::make('sort_order')->label('ক্রম')->numeric()->default(0),
-            FileUpload::make('image')->label('ছবি')->image()->disk('public')->directory('categories'),
+            FileUpload::make('image')->label('ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('categories'),
             Toggle::make('is_active')->label('সক্রিয়')->default(true),
         ]);
     }

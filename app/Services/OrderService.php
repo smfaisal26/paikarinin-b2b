@@ -308,6 +308,16 @@ class OrderService
         }
 
         return DB::transaction(function () use ($order, $to, $note) {
+            // Re-read under a lock: admin clicks and courier webhooks can race; the second must not restock/credit twice.
+            $fresh = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (! $fresh->status->canTransitionTo($to)) {
+                throw ValidationException::withMessages([
+                    'status' => "অর্ডারটি এখন {$fresh->status->label()}, {$to->label()} করা যাবে না।",
+                ]);
+            }
+            $order->setRawAttributes($fresh->getAttributes(), true);
+            $order->unsetRelation('items');
+
             $from = $order->status;
             $order->status = $to;
             match ($to) {
@@ -392,6 +402,10 @@ class OrderService
         }
 
         return DB::transaction(function () use ($order, $amount, $method, $reference, $note) {
+            $fresh = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($amount > (float) $fresh->due_amount + 0.001) {
+                throw ValidationException::withMessages(['amount' => 'পরিমাণ বাকি (৳'.number_format((float) $fresh->due_amount, 2).') এর বেশি।']);
+            }
             $payment = $order->payments()->create([
                 'customer_id' => $order->customer_id,
                 'amount' => $amount,

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Courses;
 
 use App\Filament\Concerns\ManagesCourses;
 use App\Models\Course;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -51,7 +52,7 @@ class CourseResource extends Resource
                 TextInput::make('sort_order')->label('ক্রম')->numeric()->integer()->default(0),
                 Textarea::make('short_description')->label('ছোট বিবরণ')->rows(2)->maxLength(500)->columnSpanFull(),
                 Textarea::make('description')->label('বিস্তারিত বিবরণ')->rows(6)->columnSpanFull(),
-                FileUpload::make('image')->label('কভার ছবি (16:9)')->image()->disk('public')->directory('courses')->imageEditor()->columnSpanFull(),
+                FileUpload::make('image')->label('কভার ছবি (16:9)')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('courses')->imageEditor()->columnSpanFull(),
                 Toggle::make('makes_partner')->label('ভর্তি হলে পার্টনার হবে (৩ ধাপ কমিশন)')->default(true),
                 Toggle::make('certificate_enabled')->label('শেষ করলে অটো সার্টিফিকেট')->default(true),
                 Toggle::make('is_active')->label('চালু (ওয়েবসাইটে দেখাবে)')->default(true),

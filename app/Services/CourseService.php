@@ -109,6 +109,7 @@ class CourseService
         }
 
         return DB::transaction(function () use ($enrollment, $note) {
+            $this->lockStatus($enrollment, EnrollmentStatus::Pending);
             $course = $enrollment->course;
             $enrollment->update([
                 'status' => EnrollmentStatus::Active,
@@ -133,9 +134,13 @@ class CourseService
         if ($enrollment->status !== EnrollmentStatus::Pending) {
             throw ValidationException::withMessages(['status' => 'শুধু অপেক্ষমাণ ভর্তি বাতিল করা যায়।']);
         }
-        $enrollment->update(['status' => EnrollmentStatus::Rejected, 'admin_note' => $note]);
 
-        return $enrollment;
+        return DB::transaction(function () use ($enrollment, $note) {
+            $this->lockStatus($enrollment, EnrollmentStatus::Pending);
+            $enrollment->update(['status' => EnrollmentStatus::Rejected, 'admin_note' => $note]);
+
+            return $enrollment;
+        });
     }
 
     /** Cancel/refund an approved enrollment: commissions are taken back, partner status removed if nothing else qualifies. */
@@ -146,6 +151,7 @@ class CourseService
         }
 
         return DB::transaction(function () use ($enrollment, $note) {
+            $this->lockStatus($enrollment, EnrollmentStatus::Active);
             $enrollment->update(['status' => EnrollmentStatus::Cancelled, 'admin_note' => $note ?? $enrollment->admin_note]);
             $this->wallet->reverseCourseReferral($enrollment);
             $student = $enrollment->user;
@@ -362,6 +368,16 @@ class CourseService
     }
 
     /** Throws 403-style validation error when the student may not open this day. */
+    /** Re-reads the enrollment under a lock so two admins (or a double click) can't approve/cancel it twice. */
+    private function lockStatus(CourseEnrollment $enrollment, EnrollmentStatus $expected): void
+    {
+        $fresh = CourseEnrollment::whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
+        if ($fresh->status !== $expected) {
+            throw ValidationException::withMessages(['status' => 'এই ভর্তি আগেই প্রসেস হয়েছে।']);
+        }
+        $enrollment->setRawAttributes($fresh->getAttributes(), true);
+    }
+
     public function assertCanOpen(CourseEnrollment $enrollment, CourseDay $day): void
     {
         if ($day->course_id !== $enrollment->course_id) {

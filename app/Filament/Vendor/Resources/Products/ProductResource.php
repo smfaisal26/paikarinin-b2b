@@ -8,6 +8,7 @@ use App\Filament\Support\ProductParts;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\Settings;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -80,8 +81,8 @@ class ProductResource extends Resource
                 TextEntry::make('approval_note')->hiddenLabel()->color('gray')
                     ->state('নাম, দাম, ছবি বা বিবরণ বদলালে পণ্যটি আবার অনুমোদনের জন্য যাবে এবং অনুমোদন না হওয়া পর্যন্ত ওয়েবসাইটে দেখাবে না। স্টক বদলাতে অনুমোদন লাগে না।'),
                 Toggle::make('is_active')->label('বিক্রি চালু')->default(true),
-                FileUpload::make('image')->label('প্রধান ছবি')->image()->disk('public')->directory('products')->imageEditor()->maxSize(4096),
-                FileUpload::make('gallery')->label('আরও ছবি')->image()->multiple()->reorderable()->disk('public')->directory('products')->maxSize(4096),
+                FileUpload::make('image')->label('প্রধান ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('products')->imageEditor()->maxSize(4096),
+                FileUpload::make('gallery')->label('আরও ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->multiple()->reorderable()->disk('public')->directory('products')->maxSize(4096),
             ]),
             Section::make('দাম ও অর্ডার নিয়ম')->columnSpan(2)->columns(2)->schema([
                 TextInput::make('base_price')->label('পাইকারি দাম')->prefix('৳')->numeric()->minValue(0)->required(),

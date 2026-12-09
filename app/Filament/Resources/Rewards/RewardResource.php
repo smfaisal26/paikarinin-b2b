@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Rewards;
 
 use App\Filament\Concerns\AdminOnly;
 use App\Models\Reward;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -44,7 +45,7 @@ class RewardResource extends Resource
             TextInput::make('points_required')->label('কত পয়েন্ট লাগবে')->numeric()->integer()->minValue(1)->required(),
             TextInput::make('stock')->label('কয়টি দেওয়া যাবে (খালি = সীমাহীন)')->numeric()->integer()->minValue(0),
             Textarea::make('description')->label('বিবরণ')->rows(3)->columnSpanFull(),
-            FileUpload::make('image')->label('ছবি')->image()->disk('public')->directory('rewards')->imageEditor(),
+            FileUpload::make('image')->label('ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('rewards')->imageEditor(),
             TextInput::make('sort_order')->label('ক্রম')->numeric()->integer()->default(0),
             Toggle::make('is_active')->label('কাস্টমারদের দেখাবে')->default(true),
         ]);

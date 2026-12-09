@@ -27,7 +27,9 @@ use App\Services\VendorService;
 use App\Support\Permissions;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -109,6 +111,19 @@ class VendorPanelTest extends TestCase
         $this->inVendorPanel($au);
         Livewire::test(VendorListProducts::class)->assertCanNotSeeTableRecords([$bp]);
         Livewire::test(ListVendorOrders::class)->assertCanNotSeeTableRecords([$bOrder]);
+    }
+
+    public function test_vendor_cannot_upload_svg_as_product_image(): void
+    {
+        [, $vu] = $this->vendor();
+        $this->inVendorPanel($vu);
+        Storage::fake('public');
+        $svg = UploadedFile::fake()->createWithContent('x.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+
+        Livewire::test(VendorCreateProduct::class)->fillForm([
+            'name' => 'SVG', 'sku' => 'SVG-1', 'unit' => 'পিস', 'base_price' => 500, 'moq' => 1, 'order_step' => 1, 'image' => $svg,
+        ])->call('create')->assertHasFormErrors(['image']);
+        $this->assertFalse(Product::where('sku', 'SVG-1')->exists());
     }
 
     public function test_new_vendor_product_waits_for_approval_and_content_edit_resubmits(): void
