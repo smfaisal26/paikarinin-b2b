@@ -129,7 +129,7 @@ fun ProductCard(p: Product, onClick: () -> Unit) {
                     Text(" দাম লুকানো", color = Maroon, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (!p.in_stock) Text("স্টক শেষ", color = RedInk, style = MaterialTheme.typography.labelSmall)
+            if (!p.canOrder) Text("স্টক আউট", color = RedInk, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -283,7 +283,7 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
         error = null
         runCatching { Api.product(slug) }.onSuccess {
             product = it
-            variant = it.variants.firstOrNull { v -> v.in_stock } ?: it.variants.firstOrNull()
+            variant = it.variants.firstOrNull { v -> v.canOrder } ?: it.variants.firstOrNull()
             qty = maxOf(1, (variant?.pricing ?: it.pricing).moq); qtyText = qty.toString()
         }.onFailure { error = it.message }
     }
@@ -292,7 +292,7 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
         val p = product
         if (p != null) {
         val pr = variant?.pricing ?: p.pricing
-        val inStock = variant?.in_stock ?: p.in_stock
+        val canOrder = variant?.canOrder ?: p.canOrder
         val unit = pr.tiers.sortedBy { it.min_qty }.lastOrNull { it.min_qty <= qty }?.unit_price ?: pr.unit_price
         Row(
             Modifier.fillMaxWidth().background(Color.White).border(1.dp, Line).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -302,7 +302,7 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
                 Text("মোট (${qty.bn()} ${p.unit ?: "পিস"})", color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(money((unit ?: 0.0) * qty), color = Maroon, style = MaterialTheme.typography.titleLarge)
             }
-            PrimaryButton(if (pr.price_visible) "কার্টে যোগ করুন" else "দাম দেখতে লগইন / যাচাই", modifier = Modifier.weight(1f), enabled = inStock, onClick = {
+            PrimaryButton(if (pr.price_visible) "কার্টে যোগ করুন" else "দাম দেখতে লগইন / যাচাই", modifier = Modifier.weight(1f), enabled = canOrder, onClick = {
                 if (!pr.price_visible) { if (!AppState.loggedIn) needLogin() else Toast.makeText(ctx, pr.price_message ?: "অ্যাকাউন্ট যাচাই বাকি", Toast.LENGTH_LONG).show(); return@PrimaryButton }
                 val err = qtyError(qty, pr.moq, pr.order_step)
                 if (err != null) { Toast.makeText(ctx, err, Toast.LENGTH_LONG).show(); return@PrimaryButton }
@@ -320,13 +320,14 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
             else -> Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
                 val pr = variant?.pricing ?: p.pricing
                 val inStock = variant?.in_stock ?: p.in_stock
+                val canOrder = variant?.canOrder ?: p.canOrder
                 val imgs = (p.images.ifEmpty { listOfNotNull(p.image) })
                 if (imgs.isEmpty()) Box(Modifier.fillMaxWidth().height(240.dp).background(MaroonSoft))
                 else LazyRow { items(imgs) { u -> AsyncImage(u, p.name, contentScale = ContentScale.Crop, modifier = Modifier.width(if (imgs.size > 1) 320.dp else 420.dp).height(260.dp).background(MaroonSoft)) } }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(p.name, style = MaterialTheme.typography.titleLarge)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (inStock) Pill("স্টকে আছে", GreenBg, GreenInk) else Pill("স্টক শেষ", RedBg, RedInk)
+                        if (inStock) Pill("স্টকে আছে", GreenBg, GreenInk) else if (canOrder) Pill("অর্ডার নেওয়া হচ্ছে", AmberBg, AmberInk) else Pill("স্টক আউট", RedBg, RedInk)
                         pr.customer_group?.let { Pill("আপনার গ্রুপ: $it", MaroonSoft, Maroon) }
                         Pill("সর্বনিম্ন অর্ডার ${pr.moq.bn()} ${p.unit ?: "পিস"}", Color(0xFFF1EDED), Color(0xFF4A3838))
                     }
@@ -341,7 +342,7 @@ fun ProductScreen(slug: String, onBack: () -> Unit, openCart: () -> Unit, needLo
                                         val m = (v.pricing ?: p.pricing).moq
                                         if (qty < m) { qty = m; qtyText = qty.toString() }
                                     },
-                                    label = { Text(if (v.in_stock) v.name else "${v.name} (স্টক শেষ)") },
+                                    label = { Text(if (v.canOrder) v.name else "${v.name} (স্টক আউট)") },
                                     shape = RoundedCornerShape(18.dp),
                                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Maroon, selectedLabelColor = Color.White, containerColor = Color.White),
                                 )

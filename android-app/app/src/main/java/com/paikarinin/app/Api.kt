@@ -58,7 +58,10 @@ data class Pricing(
 )
 
 @Serializable
-data class Variant(val id: Long, val name: String, val sku: String? = null, val in_stock: Boolean = true, val pricing: Pricing? = null)
+data class Variant(val id: Long, val name: String, val sku: String? = null, val in_stock: Boolean = true, val orderable: Boolean? = null, val pricing: Pricing? = null) {
+    /** Can be ordered (server may allow ordering at stock 0); falls back to in_stock on older servers. */
+    val canOrder: Boolean get() = orderable ?: in_stock
+}
 
 @Serializable
 data class Product(
@@ -75,7 +78,10 @@ data class Product(
     val category: Category? = null,
     val pricing: Pricing = Pricing(),
     val variants: List<Variant> = emptyList(),
-)
+    val orderable: Boolean? = null,
+) {
+    val canOrder: Boolean get() = orderable ?: in_stock
+}
 
 @Serializable
 data class Shipping(val name: String? = null, val phone: String? = null, val address: String? = null, val city: String? = null, val area: String? = null)
