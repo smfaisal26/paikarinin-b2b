@@ -101,7 +101,7 @@ class ProductResource extends Resource
                 TextInput::make('stock_qty')->label(fn (string $operation) => $operation === 'create' ? 'প্রারম্ভিক স্টক' : 'বর্তমান স্টক')
                     ->numeric()->integer()->minValue(0)->default(0)
                     ->disabled(fn (string $operation) => $operation !== 'create')->dehydrated(fn (string $operation) => $operation === 'create')
-                    ->helperText(fn (string $operation) => $operation === 'create' ? 'ভ্যারিয়েশন থাকলে স্টক ভ্যারিয়েশনের ঘরে দিন' : 'স্টক বদলাতে তালিকায় "স্টক সমন্বয়" ব্যবহার করুন')
+                    ->helperText(fn (string $operation) => $operation === 'create' ? 'ভ্যারিয়েশন থাকলে স্টক ভ্যারিয়েশনের ঘরে দিন' : 'স্টক বদলাতে তালিকায় "Stock" ব্যবহার করুন')
                     ->visible(fn ($get) => $get('track_stock')),
             ]),
             ProductParts::variantsSection(),

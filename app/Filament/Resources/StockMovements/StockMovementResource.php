@@ -11,7 +11,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Read-only stock ledger. Adjustments are made from the product list ("স্টক সমন্বয়"). */
+/** Read-only stock ledger. Adjustments are made from the product list ("Stock"). */
 class StockMovementResource extends Resource
 {
     protected static ?string $model = StockMovement::class;

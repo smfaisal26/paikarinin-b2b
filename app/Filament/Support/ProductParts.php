@@ -31,7 +31,7 @@ class ProductParts
                         TextInput::make('stock_qty')->label('স্টক')->numeric()->integer()->minValue(0)->default(0)
                             ->disabled(fn (?ProductVariant $record) => $record !== null)
                             ->dehydrated(fn (?ProductVariant $record) => $record === null)
-                            ->helperText(fn (?ProductVariant $record) => $record ? 'বদলাতে "স্টক সমন্বয়"' : null),
+                            ->helperText(fn (?ProductVariant $record) => $record ? 'বদলাতে "Stock"' : null),
                         Toggle::make('is_active')->label('চালু')->default(true),
                     ]),
             ]);
@@ -39,7 +39,7 @@ class ProductParts
 
     public static function adjustStockAction(): Action
     {
-        return Action::make('adjustStock')->label('স্টক সমন্বয়')->icon(Heroicon::OutlinedArrowsUpDown)->color('gray')
+        return Action::make('adjustStock')->label('Stock')->icon(Heroicon::OutlinedArrowsUpDown)->color('gray')
             ->visible(fn (Product $r) => $r->track_stock)
             ->schema(fn (Product $r) => [
                 Select::make('variant_id')->label('ভ্যারিয়েশন')->required()
