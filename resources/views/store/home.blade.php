@@ -1,7 +1,7 @@
 <x-app-layout>
     <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 px-6 py-10 text-white sm:px-10 sm:py-14">
         <h1 class="text-3xl font-bold leading-tight sm:text-4xl">পাইকারি দামে পণ্য কিনুন,<br>ব্যবসা বাড়ান</h1>
-        <p class="mt-3 max-w-xl text-brand-50">ভেরিফাইড ব্যবসায়ীদের জন্য পাইকারি মূল্য। যত বেশি কিনবেন, দাম তত কম।</p>
+        <p class="mt-3 max-w-xl text-brand-50">ভেরিফাইড ব্যবসায়ীদের জন্য পাইকারি মূল্য। যত বেশি অর্ডার, দাম তত কম।</p>
         <div class="mt-6 flex flex-wrap gap-3">
             <a href="{{ route('products.index') }}" class="btn bg-white text-brand-700 hover:bg-brand-50">পণ্য দেখুন</a>
             @guest<a href="{{ route('register') }}" class="btn-accent">ফ্রি অ্যাকাউন্ট খুলুন</a>@endguest
