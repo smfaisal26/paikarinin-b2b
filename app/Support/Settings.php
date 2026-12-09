@@ -25,6 +25,7 @@ class Settings
         'site_address' => '',
         'currency_symbol' => '৳',
         'points_enabled' => true,
+        'allow_backorder' => true,
         'points_per_amount' => 100,
         'referral_enabled' => true,
         'referral_level_1' => 0.5,

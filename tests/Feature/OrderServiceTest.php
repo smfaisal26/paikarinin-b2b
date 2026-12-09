@@ -55,6 +55,7 @@ class OrderServiceTest extends TestCase
 
     public function test_moq_and_stock_are_enforced(): void
     {
+        Settings::set('allow_backorder', false); // these checks need the stock limit on
         $customer = User::factory()->create();
         $product = Product::factory()->create(['moq' => 10, 'stock_qty' => 15]);
 

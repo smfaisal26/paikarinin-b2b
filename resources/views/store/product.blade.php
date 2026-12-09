@@ -36,7 +36,7 @@
         <div>
             <h1 class="text-2xl font-bold sm:text-3xl">{{ $product->name }}</h1>
             <p class="mt-1 text-sm text-gray-500">SKU: {{ $product->sku }}</p>
-            <p class="mt-1 text-sm {{ $product->inStock() ? 'text-brand-700' : 'text-red-600' }}">{{ $product->inStock() ? 'স্টকে আছে' : 'স্টক শেষ' }}</p>
+            <p class="mt-1 text-sm {{ $product->inStock() ? 'text-brand-700' : 'text-red-600' }}">{{ $product->is_stock_out ? 'স্টক আউট' : ($product->inStock() ? 'স্টকে আছে' : ($product->canOrder() ? 'স্টক শেষ, তবে অর্ডার করা যাবে' : 'স্টক শেষ')) }}</p>
             @if($product->short_description)<p class="mt-3 text-gray-700">{{ $product->short_description }}</p>@endif
 
             <div class="card mt-5 p-4">
@@ -64,7 +64,7 @@
                             <select name="variant_id" id="variant_id" class="input h-11 w-full" required data-quote-base="{{ route('products.quote', $product) }}">
                                 <option value="">— বাছাই করুন —</option>
                                 @foreach($product->activeVariants as $v)
-                                    <option value="{{ $v->id }}" @selected(old('variant_id') == $v->id) @disabled($product->track_stock && $v->stock_qty <= 0)>{{ $v->name }}@if($product->track_stock && $v->stock_qty <= 0) (স্টক নেই)@endif</option>
+                                    <option value="{{ $v->id }}" @selected(old('variant_id') == $v->id) @disabled(! $product->canOrder($v))>{{ $v->name }}@if($product->track_stock && $v->stock_qty <= 0) (স্টক নেই{{ $product->canOrder($v) ? ', অর্ডার করা যাবে' : '' }})@endif</option>
                                 @endforeach
                             </select>
                             @error('variant_id')<p class="error">{{ $message }}</p>@enderror
@@ -85,7 +85,7 @@
                         <p data-errors class="error hidden"></p>
                         <p class="mt-3 text-lg">মোট: <span data-total class="font-bold">{{ $quote['currency'] }}{{ number_format($quote['total'], 2) }}</span></p>
                         @error('qty')<p class="error">{{ $message }}</p>@enderror
-                        <button class="btn-accent mt-4 w-full" @disabled(! $product->inStock())>কার্টে যোগ করুন</button>
+                        <button class="btn-accent mt-4 w-full" @disabled(! $product->canOrder())>কার্টে যোগ করুন</button>
                         </form>
                     </div>
                 @else

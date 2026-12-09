@@ -4,9 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Enums\PaymentMethod;
 use App\Filament\Concerns\AdminOnly;
+use App\Services\Ai\ProductDescriptionWriter;
 use App\Services\Courier\SteadfastService;
 use App\Services\Sms\SmsService;
-use App\Services\Ai\ProductDescriptionWriter;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -106,6 +106,8 @@ class ManageSettings extends Page
                 TextInput::make('pending_approval_message')->label('অনুমোদনের অপেক্ষায় থাকাদের জন্য মেসেজ')->required(),
             ]),
             Section::make('অর্ডার ও ডেলিভারি')->columns(2)->schema([
+                Toggle::make('allow_backorder')->label('স্টক ০ হলেও অর্ডার নেওয়া হবে')->columnSpanFull()
+                    ->helperText('চালু থাকলে স্টক শেষ হলেও কাস্টমার অর্ডার করতে পারবে, স্টক মাইনাসে যাবে। বন্ধ করলে স্টকের বেশি অর্ডার নেওয়া যাবে না।'),
                 CheckboxList::make('payment_methods')->label('কাস্টমারের জন্য চালু পেমেন্ট পদ্ধতি')->columnSpanFull()
                     ->options(PaymentMethod::options())->columns(3)->required(),
                 TextInput::make('shipping_inside_dhaka')->label('ডেলিভারি চার্জ: ঢাকার ভেতরে (৳)')->numeric()->minValue(0)->required(),

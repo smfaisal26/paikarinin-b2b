@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\LogsBackofficeChanges;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'sku', 'short_description', 'description', 'unit',
-        'base_price', 'mrp', 'moq', 'order_step', 'stock_qty', 'track_stock', 'image', 'gallery',
+        'base_price', 'mrp', 'moq', 'order_step', 'stock_qty', 'track_stock', 'is_stock_out', 'image', 'gallery',
         'is_active', 'is_featured', 'vendor_id', 'commission_percent', 'approval_status', 'rejection_reason', 'approved_at', 'approved_by',
     ];
 
@@ -36,6 +37,7 @@ class Product extends Model
             'order_step' => 'integer',
             'stock_qty' => 'integer',
             'track_stock' => 'boolean',
+            'is_stock_out' => 'boolean',
             'gallery' => 'array',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
@@ -144,7 +146,25 @@ class Product extends Model
 
     public function inStock(): bool
     {
-        return ! $this->track_stock || $this->stock_qty > 0;
+        return ! $this->is_stock_out && (! $this->track_stock || $this->stock_qty > 0);
+    }
+
+    /** Admin setting "স্টক ০ হলেও অর্ডার": orders are taken beyond stock (stock goes negative). */
+    public static function backorderAllowed(): bool
+    {
+        return (bool) Settings::get('allow_backorder', true);
+    }
+
+    public function canOrder(?ProductVariant $variant = null): bool
+    {
+        if ($this->is_stock_out) {
+            return false; // "Stock Out" switch: no orders at all
+        }
+        if (! $this->track_stock || self::backorderAllowed()) {
+            return true;
+        }
+
+        return ($variant ? $variant->stock_qty : $this->stock_qty) > 0;
     }
 
     public function imageUrl(): ?string

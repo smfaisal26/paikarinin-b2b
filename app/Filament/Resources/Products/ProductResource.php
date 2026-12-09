@@ -29,6 +29,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -121,6 +122,8 @@ class ProductResource extends Resource
             ]),
 
             Section::make('স্টক')->columnSpan(1)->schema([
+                Toggle::make('is_stock_out')->label('Stock Out (অর্ডার বন্ধ)')->default(false)
+                    ->helperText('চালু করলে এই পণ্যে কেউ অর্ডার করতে পারবে না। স্টক ০ হলেও এটা বন্ধ থাকলে অর্ডার নেওয়া যাবে।'),
                 Toggle::make('track_stock')->label('স্টক হিসাব রাখবে')->default(true)->live(),
                 TextInput::make('stock_qty')->label(fn (string $operation) => $operation === 'create' ? 'প্রারম্ভিক স্টক' : 'বর্তমান স্টক')
                     ->numeric()->integer()->minValue(0)->default(0)
@@ -177,6 +180,7 @@ class ProductResource extends Resource
                 TextColumn::make('moq')->label('MOQ')->sortable(),
                 TextColumn::make('stock_qty')->label('স্টক')->sortable()
                     ->color(fn (Product $r) => $r->track_stock && $r->stock_qty <= 0 ? 'danger' : null),
+                ToggleColumn::make('is_stock_out')->label('Stock Out'),
                 IconColumn::make('is_active')->label('সক্রিয়')->boolean(),
             ])
             ->filters([

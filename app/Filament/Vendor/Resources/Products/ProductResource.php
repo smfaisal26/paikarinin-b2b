@@ -24,6 +24,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -94,6 +95,8 @@ class ProductResource extends Resource
                     ->helperText(fn () => 'খালি রাখলে আপনার ডিফল্ট কমিশন '.auth()->user()->vendor?->commissionPercent().'% প্রযোজ্য হবে।'),
             ]),
             Section::make('স্টক')->columnSpan(1)->schema([
+                Toggle::make('is_stock_out')->label('Stock Out (অর্ডার বন্ধ)')->default(false)
+                    ->helperText('চালু করলে এই পণ্যে কেউ অর্ডার করতে পারবে না। স্টক ০ হলেও এটা বন্ধ থাকলে অর্ডার নেওয়া যাবে।'),
                 Toggle::make('track_stock')->label('স্টক হিসাব রাখবে')->default(true)->live(),
                 TextInput::make('stock_qty')->label(fn (string $operation) => $operation === 'create' ? 'প্রারম্ভিক স্টক' : 'বর্তমান স্টক')
                     ->numeric()->integer()->minValue(0)->default(0)
@@ -123,6 +126,7 @@ class ProductResource extends Resource
                     ->formatStateUsing(fn (string $state) => Product::APPROVAL[$state] ?? $state)
                     ->color(fn (string $state) => ProductParts::approvalColor($state))
                     ->description(fn (Product $r) => $r->approval_status === 'rejected' ? $r->rejection_reason : null),
+                ToggleColumn::make('is_stock_out')->label('Stock Out'),
                 IconColumn::make('is_active')->label('চালু')->boolean(),
             ])
             ->filters([SelectFilter::make('approval_status')->label('অনুমোদন')->options(Product::APPROVAL)])

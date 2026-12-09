@@ -100,6 +100,7 @@ class PricingTest extends TestCase
 
     public function test_moq_step_and_stock_validation(): void
     {
+        Settings::set('allow_backorder', false); // these checks need the stock limit on
         $product = Product::factory()->create(['moq' => 10, 'order_step' => 5, 'stock_qty' => 20]);
 
         $this->assertCount(2, $this->pricing->validateQuantity($product, 7)); // below MOQ + not a multiple

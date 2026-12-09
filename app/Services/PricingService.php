@@ -106,6 +106,9 @@ class PricingService
     public function validateQuantity(Product $product, int $qty, ?ProductVariant $variant = null): array
     {
         $errors = [];
+        if ($product->is_stock_out) {
+            return ['এই পণ্যটি এখন স্টক আউট, অর্ডার নেওয়া হচ্ছে না'];
+        }
         if ($qty < $product->moq) {
             $errors[] = "সর্বনিম্ন অর্ডার {$product->moq} {$product->unit}";
         }
@@ -113,7 +116,7 @@ class PricingService
             $errors[] = "পরিমাণ {$product->order_step}-এর গুণিতক হতে হবে";
         }
         $stock = $variant ? $variant->stock_qty : $product->stock_qty;
-        if ($product->track_stock && $qty > $stock) {
+        if ($product->track_stock && $qty > $stock && ! Product::backorderAllowed()) {
             $errors[] = "স্টকে আছে মাত্র {$stock} {$product->unit}";
         }
 

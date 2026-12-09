@@ -47,6 +47,7 @@ class OrderFlowTest extends TestCase
 
     public function test_api_order_lifecycle(): void
     {
+        Settings::set('allow_backorder', false); // these checks need the stock limit on
         Settings::set('payment_methods', ['cod', 'credit']);
         $customer = User::factory()->create(['credit_limit' => 5000]);
         $product = Product::factory()->create(['base_price' => 100]);
