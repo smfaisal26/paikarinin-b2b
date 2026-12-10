@@ -48,7 +48,7 @@
     <div class="ds-top hidden text-sm md:block">
         <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-1.5">
             <span>Paikarinin-এর স্কিল ট্রেনিং প্ল্যাটফর্ম</span>
-            <a href="{{ $shop }}" class="ml-auto">🛒 পাইকারি পণ্য কিনুন: Paikarinin.com →</a>
+            <a href="{{ $shop }}" class="ml-auto">🛒 পাইকারি পণ্য: Paikarinin.com →</a>
         </div>
     </div>
     <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
