@@ -199,7 +199,9 @@ class CourseSystemTest extends TestCase
         $day1->update(['assignment_title' => 'Make a list']);
 
         $this->get(route('courses.index'))->assertOk()->assertSee('Wholesale Business');
-        $this->get(route('courses.show', $course))->assertOk()->assertSee('Day 01');
+        $course->update(['short_description' => 'Short sum', 'description' => 'Long details']);
+        $this->get(route('courses.show', $course))->assertOk()->assertSee(['স্কিল সামারি', 'Short sum', 'বিস্তারিত', 'Long details'])
+            ->assertDontSee('Day 1 class')->assertDontSee('ক্লাসের তালিকা'); // class list is hidden before enrolling
         $this->actingAs($student)->get(route('learn.index'))->assertOk()->assertSee('Wholesale Business');
         $this->actingAs($student)->get(route('learn.course', $e))->assertOk()->assertSee('Day 02');
         $this->actingAs($student)->get(route('learn.day', [$e, $day1]))->assertOk()->assertSee('Make a list');

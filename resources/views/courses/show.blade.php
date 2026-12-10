@@ -6,23 +6,14 @@
                 <img src="{{ $course->imageUrl() }}" alt="{{ $course->title }}" class="mb-4 aspect-video w-full rounded-xl object-cover">
             @endif
             <h1 class="text-2xl font-bold">{{ $course->title }}</h1>
-            @if($course->short_description)<p class="mt-1 text-gray-600">{{ $course->short_description }}</p>@endif
-            @if($course->description)
-                <div class="card mt-4 whitespace-pre-line p-4 text-gray-700">{{ $course->description }}</div>
+            @if($course->short_description)
+                <h2 class="mb-2 mt-6 text-lg font-bold">স্কিল সামারি</h2>
+                <div class="card whitespace-pre-line p-4 text-gray-700">{{ $course->short_description }}</div>
             @endif
-
-            <h2 class="mb-2 mt-6 text-lg font-bold">ক্লাসের তালিকা</h2>
-            <div class="card divide-y divide-gray-100">
-                @forelse($course->days as $day)
-                    <div class="flex items-center gap-3 p-3">
-                        <span class="rounded-lg bg-brand-50 px-2 py-1 text-xs font-bold text-brand-700">{{ $day->label() }}</span>
-                        <span class="flex-1">{{ $day->title }}</span>
-                        <span class="text-xs text-gray-500">{{ $day->lessons_count }}টি ভিডিও</span>
-                    </div>
-                @empty
-                    <p class="p-4 text-sm text-gray-500">ক্লাস শীঘ্রই যোগ হবে।</p>
-                @endforelse
-            </div>
+            @if($course->description)
+                <h2 class="mb-2 mt-6 text-lg font-bold">বিস্তারিত</h2>
+                <div class="card whitespace-pre-line p-4 text-gray-700">{{ $course->description }}</div>
+            @endif
         </div>
 
         <aside>
