@@ -136,7 +136,7 @@ class Seo
     public static function home(): array
     {
         $org = ['@context' => 'https://schema.org', '@type' => 'Organization', 'name' => self::siteName(),
-            'url' => route('home'), 'logo' => asset('images/icon-512.png')];
+            'url' => route('home'), 'logo' => asset('images/icon-256.png')];
         if ($phone = Settings::get('site_phone')) {
             $org['telephone'] = $phone;
         }
@@ -182,7 +182,7 @@ class Seo
             'keywords' => $seo['keywords'] ?? null,
             'canonical' => array_key_exists('canonical', $seo) ? $seo['canonical']
                 : ($request->query() === [] ? $request->url() : null),
-            'image' => $seo['image'] ?? asset('images/icon-512.png'),
+            'image' => $seo['image'] ?? asset('images/logo.png'),
             'type' => $seo['type'] ?? 'website',
             'robots' => $seo['robots'] ?? null,
             'schema' => $seo['schema'] ?? [],
