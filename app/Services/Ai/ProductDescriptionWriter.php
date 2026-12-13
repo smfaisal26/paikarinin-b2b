@@ -3,6 +3,7 @@
 namespace App\Services\Ai;
 
 use App\Support\Settings;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -42,45 +43,16 @@ TXT;
         if (! $this->isEnabled()) {
             throw new RuntimeException('AI লেখা চালু নেই (সাইট সেটিংস › AI প্রোডাক্ট বিবরণ)।');
         }
-        $model = (string) Settings::get('ai_model', 'claude-opus-5-5');
-        if (! array_key_exists($model, self::MODELS)) {
-            $model = 'claude-opus-5-5';
-        }
-
         $prompt = "পণ্যের নাম: {$name}\n"
             .($category ? "ক্যাটাগরি: {$category}\n" : '')
             ."সংক্ষিপ্ত বিবরণ: {$short}";
 
-        try {
-            $response = Http::timeout(90)
-                ->withHeaders([
-                    'x-api-key' => (string) Settings::get('ai_api_key'),
-                    'anthropic-version' => '2026-10-21',
-                    // A refused request is re-run on a fallback model inside the same call.
-                    'anthropic-beta' => 'server-side-fallback-2026-07-01',
-                ])
-                ->post('https://api.anthropic.com/v1/messages', [
-                    'model' => $model,
-                    'max_tokens' => 8000,
-                    'output_config' => ['effort' => 'low'],
-                    'fallbacks' => 'default',
-                    'system' => self::SYSTEM,
-                    'messages' => [['role' => 'user', 'content' => $prompt]],
-                ]);
-        } catch (\Throwable $e) {
-            Log::warning('AI description request failed: '.$e->getMessage());
-            throw new RuntimeException('AI সার্ভারে কানেক্ট করা যায়নি, একটু পরে আবার চেষ্টা করুন।');
-        }
-
-        if ($response->failed()) {
-            Log::warning('AI description rejected', ['status' => $response->status(), 'body' => mb_substr($response->body(), 0, 500)]);
-            throw new RuntimeException(match ($response->status()) {
-                401, 403 => 'API Key ঠিক নেই। সাইট সেটিংসে সঠিক Claude API Key দিন।',
-                429 => 'এখন অনেক রিকোয়েস্ট, এক মিনিট পর আবার চেষ্টা করুন।',
-                400 => 'AI রিকোয়েস্ট গ্রহণ হয়নি: '.mb_substr((string) $response->json('error.message'), 0, 200),
-                default => 'AI সার্ভারে সমস্যা ('.$response->status().'), একটু পরে আবার চেষ্টা করুন।',
-            });
-        }
+        $response = self::request([
+            'max_tokens' => 8000,
+            'output_config' => ['effort' => 'low'],
+            'system' => self::SYSTEM,
+            'messages' => [['role' => 'user', 'content' => $prompt]],
+        ], 'AI description');
 
         if ($response->json('stop_reason') === 'refusal') {
             throw new RuntimeException('এই পণ্যের বিবরণ AI লিখতে পারেনি। নিজে লিখে দিন।');
@@ -94,5 +66,43 @@ TXT;
         }
 
         return $text;
+    }
+
+    /**
+     * POST to the Claude Messages API with the admin's key and model. Shared by the
+     * description and SEO writers. Throws RuntimeException with a Bengali message on failure.
+     */
+    public static function request(array $body, string $logLabel): Response
+    {
+        $model = (string) Settings::get('ai_model', 'claude-opus-5-5');
+        if (! array_key_exists($model, self::MODELS)) {
+            $model = 'claude-opus-5-5';
+        }
+
+        try {
+            $response = Http::timeout(90)
+                ->withHeaders([
+                    'x-api-key' => (string) Settings::get('ai_api_key'),
+                    'anthropic-version' => '2026-10-21',
+                    // A refused request is re-run on a fallback model inside the same call.
+                    'anthropic-beta' => 'server-side-fallback-2026-07-01',
+                ])
+                ->post('https://api.anthropic.com/v1/messages', ['model' => $model, 'fallbacks' => 'default'] + $body);
+        } catch (\Throwable $e) {
+            Log::warning($logLabel.' request failed: '.$e->getMessage());
+            throw new RuntimeException('AI সার্ভারে কানেক্ট করা যায়নি, একটু পরে আবার চেষ্টা করুন।');
+        }
+
+        if ($response->failed()) {
+            Log::warning($logLabel.' rejected', ['status' => $response->status(), 'body' => mb_substr($response->body(), 0, 500)]);
+            throw new RuntimeException(match ($response->status()) {
+                401, 403 => 'API Key ঠিক নেই। সাইট সেটিংসে সঠিক Claude API Key দিন।',
+                429 => 'এখন অনেক রিকোয়েস্ট, এক মিনিট পর আবার চেষ্টা করুন।',
+                400 => 'AI রিকোয়েস্ট গ্রহণ হয়নি: '.mb_substr((string) $response->json('error.message'), 0, 200),
+                default => 'AI সার্ভারে সমস্যা ('.$response->status().'), একটু পরে আবার চেষ্টা করুন।',
+            });
+        }
+
+        return $response;
     }
 }

@@ -76,6 +76,12 @@ class Settings
         'ai_enabled' => false,
         'ai_api_key' => '',
         'ai_model' => 'claude-opus-5-5',
+        // SEO (Google search). Templates: {name}, {category}, {site}
+        'seo_home_title' => 'Paikarinin.com | বাংলাদেশের পাইকারি মার্কেটপ্লেস',
+        'seo_home_description' => 'দোকানদার ও ব্যবসায়ীদের জন্য পাইকারি দামে পণ্য কিনুন। যত বেশি অর্ডার, দাম তত কম।',
+        'seo_product_title_template' => '{name} পাইকারি দামে | {site}',
+        'seo_schema_mrp' => false,
+        'google_site_verification' => '',
         // Facebook Conversions API (server-side events)
         'fb_capi_token' => '',
     ];

@@ -98,6 +98,20 @@ class ManageSettings extends Page
                         ->placeholder(fn () => filled(Settings::get('ai_api_key')) ? '•••••• সেভ করা আছে (বদলাতে নতুন দিন)' : 'sk-ant-... দিন'),
                     Select::make('ai_model')->label('মডেল')->required()->options(ProductDescriptionWriter::MODELS),
                 ]),
+            Section::make('SEO (গুগল সার্চ)')->columns(2)
+                ->description('হোমপেজ আর পণ্যের গুগল টাইটেল/ডেসক্রিপশন। প্রতিটি পণ্যের নিজস্ব SEO পণ্য এডিট পেজে "SEO" অংশে দেওয়া যায়।')
+                ->schema([
+                    TextInput::make('seo_home_title')->label('হোমপেজ টাইটেল')->maxLength(255)->columnSpanFull(),
+                    Textarea::make('seo_home_description')->label('হোমপেজ ডেসক্রিপশন')->rows(2)->maxLength(500)->columnSpanFull(),
+                    TextInput::make('seo_product_title_template')->label('পণ্যের অটো টাইটেল')->maxLength(255)->required()
+                        ->helperText('{name} = পণ্যের নাম, {category} = ক্যাটাগরি, {site} = সাইটের নাম। পণ্যে নিজের SEO টাইটেল না দিলে এটা ব্যবহার হবে।'),
+                    TextInput::make('google_site_verification')->label('Google Search Console কোড')->maxLength(500)
+                        ->helperText('Search Console › HTML tag থেকে পুরো <meta ...> লাইন বা শুধু content কোডটা বসান।'),
+                    Toggle::make('seo_schema_mrp')->label('গুগলে MRP (খুচরা দাম) দেখাবে')->columnSpanFull()
+                        ->helperText('চালু করলে যেসব পণ্যে MRP দেওয়া আছে, গুগল সার্চে দাম আর স্টক দেখাতে পারে। পাইকারি দাম কখনো দেখানো হয় না।'),
+                    TextEntry::make('sitemap_url')->label('Sitemap (Search Console-এ জমা দিন)')
+                        ->state(fn () => route('sitemap'))->copyable(),
+                ]),
             Section::make('দাম দেখার নিয়ম')->schema([
                 Toggle::make('customer_approval_required')->label('অ্যাকাউন্ট ভেরিফাইয়ের পর অ্যাডমিন অনুমোদনও লাগবে')
                     ->helperText('চালু করলে নতুন কাস্টমার শুধু ভেরিফাই করে দাম দেখতে পারবে না, অ্যাডমিনকে "অনুমোদন" দিতে হবে।'),
