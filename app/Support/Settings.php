@@ -81,6 +81,8 @@ class Settings
         'seo_home_description' => 'দোকানদার ও ব্যবসায়ীদের জন্য পাইকারি দামে পণ্য কিনুন। যত বেশি অর্ডার, দাম তত কম।',
         'seo_product_title_template' => '{name} পাইকারি দামে | {site}',
         'seo_schema_mrp' => false,
+        'seo_blog_title' => 'ব্লগ: পাইকারি ব্যবসার গাইড ও টিপস | Paikarinin.com',
+        'seo_blog_description' => 'পাইকারি পণ্য কোথায় পাবেন, কীভাবে দোকান বা অনলাইন ব্যবসা শুরু করবেন, লাভ বাড়ানোর উপায়: দোকানদার ও ব্যবসায়ীদের জন্য সহজ বাংলা গাইড।',
         'google_site_verification' => '',
         // Facebook Conversions API (server-side events)
         'fb_capi_token' => '',

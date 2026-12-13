@@ -32,6 +32,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <x-facebook-pixel />
     @stack('pixel')
+    @stack('head')
 </head>
 <body class="flex min-h-screen flex-col bg-gray-50 text-gray-900 antialiased">
     <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
@@ -48,6 +49,7 @@
 
             <nav class="ml-auto hidden items-center gap-2 md:flex">
                 <a href="{{ route('products.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">সব পণ্য</a>
+                <a href="{{ route('blog.index') }}" class="px-3 py-2 font-medium hover:text-brand-700">ব্লগ</a>
                 @if($settings['courses_enabled'] ?? true)
                     <a href="{{ route('courses.index') }}" class="px-2 py-2 text-sm text-gray-600 hover:text-brand-700">🎓 স্কিল শিখুন</a>
                 @endif
@@ -79,6 +81,7 @@
             </form>
             <div class="flex flex-col gap-1">
                 <a href="{{ route('products.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">সব পণ্য</a>
+                <a href="{{ route('blog.index') }}" class="rounded-lg px-3 py-2 hover:bg-gray-100">ব্লগ</a>
                 @if($settings['courses_enabled'] ?? true)
                     <a href="{{ route('courses.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">🎓 স্কিল শিখুন</a>
                 @endif
@@ -138,6 +141,7 @@
             </div>
             <div class="sm:text-right">
                 <p>© {{ date('Y') }} {{ $settings['site_name'] }}</p>
+                <p class="mt-1"><a href="{{ route('blog.index') }}" class="hover:text-brand-700">ব্লগ</a></p>
                 <p class="mt-1"><a href="{{ route('privacy') }}" class="hover:text-brand-700">প্রাইভেসি পলিসি</a> · <a href="{{ route('account.delete') }}" class="hover:text-brand-700">অ্যাকাউন্ট মুছুন</a></p>
                 <p class="mt-1"><a href="{{ route('vendor.register') }}" class="font-semibold hover:text-brand-700">VENDOR REGISTRATION</a></p>
                 <p class="mt-1"><a href="{{ url('/vendor/login') }}" class="font-semibold hover:text-brand-700">VENDOR LOGIN</a></p>

@@ -43,7 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('15rem')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.compact-sidebar'))
-            ->navigationGroups(['অর্ডার', 'ক্যাটালগ', 'ভেন্ডর', 'কাস্টমার', 'কোর্স', 'পয়েন্ট', 'সেটিংস'])
+            ->navigationGroups(['অর্ডার', 'ক্যাটালগ', 'ভেন্ডর', 'কাস্টমার', 'কোর্স', 'ব্লগ', 'পয়েন্ট', 'সেটিংস'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

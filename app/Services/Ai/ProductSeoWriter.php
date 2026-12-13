@@ -52,15 +52,25 @@ TXT;
             .(filled($short) ? "সংক্ষিপ্ত বিবরণ: {$short}\n" : '')
             .(filled($description) ? 'বিস্তারিত: '.Seo::plain($description, 1500)."\n" : '');
 
+        return $this->ask(self::SYSTEM, $prompt);
+    }
+
+    /**
+     * Sends one prompt with the SEO JSON schema and returns the cleaned fields.
+     *
+     * @return array{meta_title: string, meta_description: string, keywords: array<int, string>, slug: string}
+     */
+    protected function ask(string $system, string $prompt): array
+    {
         $response = ProductDescriptionWriter::request([
             'max_tokens' => 4000,
             'output_config' => ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => self::SCHEMA]],
-            'system' => str_replace('{site}', Seo::siteName(), self::SYSTEM),
+            'system' => str_replace('{site}', Seo::siteName(), $system),
             'messages' => [['role' => 'user', 'content' => $prompt]],
         ], 'AI SEO');
 
         if ($response->json('stop_reason') === 'refusal') {
-            throw new RuntimeException('এই পণ্যের SEO AI লিখতে পারেনি। নিজে লিখে দিন।');
+            throw new RuntimeException('এই লেখার SEO AI লিখতে পারেনি। নিজে লিখে দিন।');
         }
 
         $text = collect($response->json('content', []))->where('type', 'text')->pluck('text')->implode('');

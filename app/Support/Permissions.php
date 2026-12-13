@@ -13,6 +13,7 @@ class Permissions
         'vendors.finance' => 'ভেন্ডরের হিসাব ও পেমেন্ট',
         'vendors.pickup' => 'ভেন্ডর পিকআপ ও ওয়্যারহাউজ',
         'courses.manage' => 'কোর্স, শিক্ষার্থী ও ভর্তি পরিচালনা',
+        'blog.manage' => 'ব্লগ পোস্ট লেখা ও এডিট',
     ];
 
     public static function keys(): array
