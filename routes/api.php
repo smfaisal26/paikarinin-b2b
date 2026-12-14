@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BlogController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -58,6 +59,10 @@ Route::prefix('v1')->group(function () {
     Route::get('courses/{course}', [CourseController::class, 'show']);
 
     Route::get('settings', [CatalogController::class, 'settings']);
+
+    Route::get('blog/categories', [BlogController::class, 'categories']);
+    Route::get('blog/posts', [BlogController::class, 'index']);
+    Route::get('blog/posts/{post}', [BlogController::class, 'show'])->middleware('throttle:60,1');
     Route::get('categories', [CatalogController::class, 'categories']);
     Route::get('products', [CatalogController::class, 'products']);
     Route::get('products/{product}', [CatalogController::class, 'show']);

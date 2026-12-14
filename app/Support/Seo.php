@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Facades\Storage;
@@ -168,6 +170,84 @@ class Seo
                 ? $category->name.' পাইকারি দামে কিনুন '.self::siteName().' থেকে। দোকানদার ও ব্যবসায়ীদের জন্য যত বেশি অর্ডার, দাম তত কম।'
                 : null,
             'canonical' => route('products.index', $params),
+        ];
+    }
+
+    public static function defaultPostTitle(?string $title): string
+    {
+        return trim((string) $title).' | '.self::siteName();
+    }
+
+    /** Blog list (/blog), optionally one category. Search results stay out of Google. */
+    public static function blogIndex(?BlogCategory $category, int $page = 1): array
+    {
+        if (filled(request('q'))) {
+            return ['robots' => 'noindex, follow', 'canonical' => null];
+        }
+        $params = array_filter(['category' => $category?->slug, 'page' => $page > 1 ? $page : null]);
+        $crumbs = [['হোম', route('home')], ['ব্লগ', route('blog.index')]];
+        if ($category) {
+            $crumbs[] = [$category->name, route('blog.index', ['category' => $category->slug])];
+        }
+
+        return [
+            'title' => $category
+                ? $category->name.' | ব্লগ | '.self::siteName()
+                : (Settings::get('seo_blog_title') ?: 'ব্লগ: পাইকারি ব্যবসার গাইড | '.self::siteName()),
+            'description' => $category?->description ?: Settings::get('seo_blog_description'),
+            'canonical' => route('blog.index', $params),
+            'schema' => [self::breadcrumbs($crumbs)],
+        ];
+    }
+
+    /** Tags for one article: Article (BlogPosting) + breadcrumbs. */
+    public static function blogPost(BlogPost $post): array
+    {
+        $url = route('blog.show', $post);
+        $image = $post->og_image && Storage::disk('public')->exists($post->og_image)
+            ? Storage::disk('public')->url($post->og_image) : $post->coverUrl();
+
+        $article = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BlogPosting',
+            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $url],
+            'headline' => Str::limit($post->title, 110, '…'),
+            'description' => $post->seoDescription(),
+            'url' => $url,
+            'inLanguage' => 'bn-BD',
+            'datePublished' => $post->published_at?->toAtomString(),
+            'dateModified' => ($post->updated_at ?? $post->published_at)?->toAtomString(),
+            'author' => $post->author
+                ? ['@type' => 'Person', 'name' => $post->author->name]
+                : ['@type' => 'Organization', 'name' => self::siteName(), 'url' => route('home')],
+            'publisher' => ['@type' => 'Organization', 'name' => self::siteName(),
+                'logo' => ['@type' => 'ImageObject', 'url' => asset('images/icon-256.png')]],
+        ];
+        if ($image) {
+            $article['image'] = [$image];
+        }
+        if ($post->category) {
+            $article['articleSection'] = $post->category->name;
+        }
+        if ($post->tags) {
+            $article['keywords'] = implode(', ', (array) $post->tags);
+        }
+
+        $crumbs = [['হোম', route('home')], ['ব্লগ', route('blog.index')]];
+        if ($post->category) {
+            $crumbs[] = [$post->category->name, route('blog.index', ['category' => $post->category->slug])];
+        }
+        $crumbs[] = [$post->title, $url];
+
+        return [
+            'title' => $post->seoTitle(),
+            'description' => $post->seoDescription(),
+            'keywords' => $post->seoKeywords(),
+            'canonical' => $url,
+            'image' => $image,
+            'type' => 'article',
+            'robots' => $post->noindex ? 'noindex, follow' : null,
+            'schema' => [$article, self::breadcrumbs($crumbs)],
         ];
     }
 

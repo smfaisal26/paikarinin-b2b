@@ -103,6 +103,8 @@ class ManageSettings extends Page
                 ->schema([
                     TextInput::make('seo_home_title')->label('হোমপেজ টাইটেল')->maxLength(255)->columnSpanFull(),
                     Textarea::make('seo_home_description')->label('হোমপেজ ডেসক্রিপশন')->rows(2)->maxLength(500)->columnSpanFull(),
+                    TextInput::make('seo_blog_title')->label('ব্লগ পেজ টাইটেল')->maxLength(255)->columnSpanFull(),
+                    Textarea::make('seo_blog_description')->label('ব্লগ পেজ ডেসক্রিপশন')->rows(2)->maxLength(500)->columnSpanFull(),
                     TextInput::make('seo_product_title_template')->label('পণ্যের অটো টাইটেল')->maxLength(255)->required()
                         ->helperText('{name} = পণ্যের নাম, {category} = ক্যাটাগরি, {site} = সাইটের নাম। পণ্যে নিজের SEO টাইটেল না দিলে এটা ব্যবহার হবে।'),
                     TextInput::make('google_site_verification')->label('Google Search Console কোড')->maxLength(500)

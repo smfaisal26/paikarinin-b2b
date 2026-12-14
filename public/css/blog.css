@@ -1,0 +1,25 @@
+/* Blog pages (static file, so no Vite rebuild is needed). Brand maroon #800000. */
+.blog-cover{aspect-ratio:1200/630}
+.blog-article{max-width:48rem}
+.blog-hero{aspect-ratio:1200/630;max-height:420px}
+.blog-content{font-size:1.075rem;line-height:1.9;color:#1f2937;overflow-wrap:anywhere}
+.blog-content>*+*{margin-top:1em}
+.blog-content h2{font-size:1.5rem;font-weight:700;line-height:1.4;margin-top:1.8em;color:#111827}
+.blog-content h3{font-size:1.25rem;font-weight:700;line-height:1.4;margin-top:1.5em;color:#111827}
+.blog-content a{color:#800000;text-decoration:underline;text-underline-offset:2px}
+.blog-content a:hover{color:#6b0000}
+.blog-content strong{font-weight:700}
+.blog-content em{font-style:italic}
+.blog-content ul{list-style:disc;padding-left:1.5em}
+.blog-content ol{list-style:decimal;padding-left:1.5em}
+.blog-content li+li{margin-top:.35em}
+.blog-content blockquote{border-left:4px solid #800000;background:#fdf2f2;padding:.75em 1em;border-radius:0 .5rem .5rem 0;color:#374151}
+.blog-content img{max-width:100%;height:auto;border-radius:.75rem}
+.blog-content figure{margin:1.5em 0}
+.blog-content table{width:100%;border-collapse:collapse;display:block;overflow-x:auto}
+.blog-content th,.blog-content td{border:1px solid #e5e7eb;padding:.5em .75em;text-align:left}
+.blog-content th{background:#f9fafb;font-weight:600}
+.blog-content pre{background:#111827;color:#f9fafb;padding:1em;border-radius:.5rem;overflow-x:auto}
+.blog-clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:40rem){.blog-head{flex-direction:row;align-items:flex-end;justify-content:space-between}}
+@media (min-width:40rem){.blog-cta{flex-direction:row;align-items:center;justify-content:space-between}}
