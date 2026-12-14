@@ -76,7 +76,7 @@ class OrderService
             throw ValidationException::withMessages(['items' => 'কমপক্ষে একটি পণ্য দিন।']);
         }
 
-        return DB::transaction(function () use ($customer, $qtyByLine, $shipping, $method, $actor, $source, $customerNote, $discount, $shippingOverride, $adminNote) {
+        return DB::transaction(function () use ($customer, $qtyByLine, $shipping, $method, $actor, $byStaff, $source, $customerNote, $discount, $shippingOverride, $adminNote) {
             $productIds = $qtyByLine->keys()->map(fn ($k) => (int) explode(':', $k)[0])->unique();
             $products = Product::whereIn('id', $productIds)->lockForUpdate()->with(['groupPrices', 'priceTiers', 'activeVariants', 'vendor'])->get()->keyBy('id');
             $group = $customer->pricingGroup();
@@ -86,7 +86,8 @@ class OrderService
             foreach ($qtyByLine as $key => $qty) {
                 [$productId, $variantId] = self::parseKey($key);
                 $product = $products->get($productId);
-                if (! $product || ! $product->isAvailable()) {
+                // Staff can sell products hidden from the website ("ওয়েবসাইটে দেখাবে" off); customers cannot.
+                if (! $product || ! ($byStaff ? $product->isSellableByStaff() : $product->isAvailable())) {
                     $errors["items.{$key}"] = 'একটি পণ্য আর পাওয়া যাচ্ছে না।';
 
                     continue;

@@ -151,8 +151,8 @@ class OrderResource extends Resource
                 Repeater::make('items')->hiddenLabel()->minItems(1)->defaultItems(1)->columns(4)->addActionLabel('পণ্য যোগ করুন')
                     ->schema([
                         Select::make('product_id')->label('পণ্য')->required()->searchable()->columnSpan(2)
-                            ->getSearchResultsUsing(fn (string $search) => Product::active()->search($search)->limit(30)->get()
-                                ->mapWithKeys(fn (Product $p) => [$p->id => "{$p->name} [{$p->sku}] — স্টক {$p->stock_qty}, MOQ {$p->moq}"]))
+                            ->getSearchResultsUsing(fn (string $search) => Product::sellableByStaff()->search($search)->limit(30)->get()
+                                ->mapWithKeys(fn (Product $p) => [$p->id => "{$p->name} [{$p->sku}] — স্টক {$p->stock_qty}, MOQ {$p->moq}".($p->is_active ? '' : ' (ওয়েবসাইটে লুকানো)')]))
                             ->getOptionLabelUsing(fn ($value) => Product::find($value)?->name)
                             ->live()
                             ->afterStateUpdated(function (Set $set, $state) {
@@ -451,8 +451,8 @@ class OrderResource extends Resource
                 Repeater::make('items')->label('পণ্য')->minItems(1)->columns(5)->addActionLabel('পণ্য যোগ করুন')
                     ->schema([
                         Select::make('product_id')->label('পণ্য')->required()->searchable()->columnSpan(2)
-                            ->getSearchResultsUsing(fn (string $search) => Product::active()->search($search)->limit(30)->get()
-                                ->mapWithKeys(fn (Product $p) => [$p->id => "{$p->name} [{$p->sku}] — স্টক {$p->stock_qty}"]))
+                            ->getSearchResultsUsing(fn (string $search) => Product::sellableByStaff()->search($search)->limit(30)->get()
+                                ->mapWithKeys(fn (Product $p) => [$p->id => "{$p->name} [{$p->sku}] — স্টক {$p->stock_qty}".($p->is_active ? '' : ' (ওয়েবসাইটে লুকানো)')]))
                             ->getOptionLabelUsing(fn ($value) => Product::withTrashed()->find($value)?->name)
                             ->live()
                             ->afterStateUpdated(function (Set $set, $state) use ($record) {
