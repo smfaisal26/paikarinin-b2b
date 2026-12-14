@@ -4,8 +4,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ isset($title) ? $title.' | ' : '' }}{{ $settings['site_name'] }}</title>
-    <meta name="description" content="{{ $description ?? 'বাংলাদেশের নির্ভরযোগ্য পাইকারি মার্কেটপ্লেস' }}">
+    @php($meta = \App\Support\Seo::page($seo ?? [], $title ?? null, $description ?? null))
+    <title>{{ $meta['title'] }}</title>
+    <meta name="description" content="{{ $meta['description'] }}">
+    @if($meta['keywords'])<meta name="keywords" content="{{ $meta['keywords'] }}">@endif
+    @if($meta['robots'])<meta name="robots" content="{{ $meta['robots'] }}">@endif
+    @if($meta['canonical'])<link rel="canonical" href="{{ $meta['canonical'] }}">@endif
+    <meta property="og:site_name" content="{{ $settings['site_name'] }}">
+    <meta property="og:locale" content="bn_BD">
+    <meta property="og:type" content="{{ $meta['type'] }}">
+    <meta property="og:title" content="{{ $meta['title'] }}">
+    <meta property="og:description" content="{{ $meta['description'] }}">
+    <meta property="og:url" content="{{ $meta['canonical'] ?? request()->fullUrl() }}">
+    <meta property="og:image" content="{{ $meta['image'] }}">
+    <meta name="twitter:card" content="summary_large_image">
+    @if($v = \App\Support\Seo::verificationCode())<meta name="google-site-verification" content="{{ $v }}">@endif
+    @foreach($meta['schema'] as $ld)
+    <script type="application/ld+json">{!! \App\Support\Seo::json($ld) !!}</script>
+    @endforeach
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">

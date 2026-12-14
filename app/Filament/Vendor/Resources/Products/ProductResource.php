@@ -5,6 +5,7 @@ namespace App\Filament\Vendor\Resources\Products;
 use App\Filament\Resources\Products\ProductResource as AdminProductResource;
 use App\Filament\Support\AiDescriptionAction;
 use App\Filament\Support\ProductParts;
+use App\Filament\Support\SeoSection;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\Settings;
@@ -64,7 +65,7 @@ class ProductResource extends Resource
     {
         return $schema->columns(3)->components([
             Section::make('পণ্যের তথ্য')->columnSpan(2)->columns(2)->schema([
-                TextInput::make('name')->label('নাম')->required()->maxLength(255)->columnSpanFull(),
+                TextInput::make('name')->label('নাম')->required()->maxLength(255)->columnSpanFull()->live(onBlur: true),
                 TextInput::make('sku')->label('SKU')->required()->unique(ignoreRecord: true)->maxLength(100),
                 Select::make('category_id')->label('ক্যাটাগরি')->options(fn () => Category::active()->orderBy('name')->pluck('name', 'id'))->searchable(),
                 Select::make('unit')->label('একক')->required()->native(false)
@@ -105,6 +106,8 @@ class ProductResource extends Resource
                     ->visible(fn ($get) => $get('track_stock')),
             ]),
             ProductParts::variantsSection(),
+
+            SeoSection::make(admin: false),
         ]);
     }
 

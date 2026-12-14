@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Products;
 use App\Filament\Concerns\StaffCannotDelete;
 use App\Filament\Support\AiDescriptionAction;
 use App\Filament\Support\ProductParts;
+use App\Filament\Support\SeoSection;
 use App\Models\Product;
 use App\Services\VendorService;
 use App\Support\Settings;
@@ -86,7 +87,7 @@ class ProductResource extends Resource
     {
         return $schema->columns(3)->components([
             Section::make('পণ্যের তথ্য')->columnSpan(2)->columns(2)->schema([
-                TextInput::make('name')->label('নাম')->required()->maxLength(255)->columnSpanFull(),
+                TextInput::make('name')->label('নাম')->required()->maxLength(255)->columnSpanFull()->live(onBlur: true),
                 TextInput::make('sku')->label('SKU')->required()->unique(ignoreRecord: true)->maxLength(100),
                 TextInput::make('slug')->label('Slug (খালি রাখলে অটো)')->unique(ignoreRecord: true)->maxLength(255),
                 Select::make('category_id')->label('ক্যাটাগরি')->relationship('category', 'name')->searchable()->preload(),
@@ -133,6 +134,8 @@ class ProductResource extends Resource
             ]),
 
             ProductParts::variantsSection(),
+
+            SeoSection::make(admin: true),
 
             Section::make('কাস্টমার গ্রুপ অনুযায়ী দাম')->columnSpan(2)
                 ->description('কোনো গ্রুপের জন্য নির্দিষ্ট দাম দিলে সেটাই প্রযোজ্য হবে, গ্রুপের % ছাড় নয়।')

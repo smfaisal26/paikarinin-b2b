@@ -1,2 +1,18 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /vendor$
+Disallow: /vendor/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /account
+Disallow: /rewards
+Disallow: /my-courses
+Disallow: /partner
+Disallow: /email/
+Disallow: /admin-tools/
+Disallow: /livewire
+Disallow: /products?q=
+Disallow: /*&q=
+
+Sitemap: https://paikarinin.com/sitemap.xml

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\LogsBackofficeChanges;
+use App\Support\Seo;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'sku', 'short_description', 'description', 'unit',
+        'meta_title', 'meta_description', 'meta_keywords', 'og_image', 'noindex',
         'base_price', 'mrp', 'moq', 'order_step', 'stock_qty', 'track_stock', 'is_stock_out', 'image', 'gallery',
         'is_active', 'is_featured', 'vendor_id', 'commission_percent', 'approval_status', 'rejection_reason', 'approved_at', 'approved_by',
     ];
@@ -26,7 +28,8 @@ class Product extends Model
     public const APPROVAL = ['approved' => 'অনুমোদিত', 'pending' => 'অনুমোদনের অপেক্ষায়', 'rejected' => 'বাতিল'];
 
     /** Fields whose change by a vendor sends the product back for approval (stock is not one). */
-    public const REVIEW_FIELDS = ['name', 'category_id', 'short_description', 'description', 'unit', 'base_price', 'mrp', 'moq', 'order_step', 'image', 'gallery', 'commission_percent'];
+    public const REVIEW_FIELDS = ['name', 'category_id', 'short_description', 'description', 'unit', 'base_price', 'mrp', 'moq', 'order_step', 'image', 'gallery', 'commission_percent',
+        'meta_title', 'meta_description', 'meta_keywords', 'og_image'];
 
     protected function casts(): array
     {
@@ -41,6 +44,7 @@ class Product extends Model
             'gallery' => 'array',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
+            'noindex' => 'boolean',
             'vendor_id' => 'integer',
             'commission_percent' => 'decimal:2',
             'approved_at' => 'datetime',
@@ -165,6 +169,23 @@ class Product extends Model
         }
 
         return ($variant ? $variant->stock_qty : $this->stock_qty) > 0;
+    }
+
+    /** <title> on Google: the product's own SEO title, else the admin template. */
+    public function seoTitle(): string
+    {
+        return filled($this->meta_title) ? trim($this->meta_title) : Seo::defaultProductTitle($this->name, $this->category?->name);
+    }
+
+    public function seoDescription(): string
+    {
+        return filled($this->meta_description) ? Seo::plain($this->meta_description, 300)
+            : Seo::defaultProductDescription($this->name, $this->short_description, $this->description);
+    }
+
+    public function seoKeywords(): string
+    {
+        return filled($this->meta_keywords) ? $this->meta_keywords : Seo::defaultKeywords($this->name, $this->category?->name);
     }
 
     public function imageUrl(): ?string

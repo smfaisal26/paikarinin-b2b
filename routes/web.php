@@ -13,6 +13,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PickupListController;
 use App\Http\Controllers\RewardController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StorefrontController;
 use App\Support\SkillSite;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,7 @@ Route::domain(SkillSite::host())->group(function () {
 
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
 Route::get('/privacy', [PageController::class, 'privacy'])->name('privacy');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/account/delete', [PageController::class, 'deleteAccount'])->name('account.delete');
 Route::delete('/account/delete', [PageController::class, 'destroyAccount'])->middleware(['auth', 'throttle:6,1'])->name('account.destroy');
 Route::get('/products', [StorefrontController::class, 'products'])->name('products.index');

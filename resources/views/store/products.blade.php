@@ -1,4 +1,4 @@
-<x-app-layout :title="$category?->name ?? 'সব পণ্য'">
+<x-app-layout :title="$category ? $category->name.' পাইকারি দামে' : 'সব পণ্য পাইকারি দামে'" :seo="\App\Support\Seo::listing($category, $products->currentPage())">
     <div class="flex flex-col gap-6 lg:flex-row">
         <aside class="lg:w-56 lg:shrink-0">
             <h2 class="mb-2 font-bold">ক্যাটাগরি</h2>

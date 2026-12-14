@@ -1,4 +1,4 @@
-<x-app-layout :title="$product->name" :description="$product->short_description">
+<x-app-layout :title="$product->name" :seo="\App\Support\Seo::product($product)">
     <nav class="mb-4 text-sm text-gray-500">
         <a href="{{ route('home') }}" class="hover:text-brand-700">হোম</a> /
         @if($product->category)
