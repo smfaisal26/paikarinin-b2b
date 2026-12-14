@@ -116,10 +116,16 @@ class Product extends Model
         return $this->commission_percent !== null ? (float) $this->commission_percent : $this->vendor?->commissionPercent();
     }
 
-    /** Visible and orderable: active, approved, and its vendor (if any) is active. */
+    /** Visible and orderable on the website/app: "ওয়েবসাইটে দেখাবে" on, approved, and its vendor (if any) is active. */
     public function isAvailable(): bool
     {
-        return $this->is_active && $this->approval_status === 'approved'
+        return $this->is_active && $this->isSellableByStaff();
+    }
+
+    /** Admin/staff can still put it on an order or invoice even when it is hidden from the website. */
+    public function isSellableByStaff(): bool
+    {
+        return $this->approval_status === 'approved'
             && ($this->vendor_id === null || $this->vendor?->isActive());
     }
 
@@ -135,7 +141,13 @@ class Product extends Model
 
     public function scopeActive(Builder $q): Builder
     {
-        return $q->where('products.is_active', true)->where('products.approval_status', 'approved')
+        return $q->where('products.is_active', true)->sellableByStaff();
+    }
+
+    /** Admin order/invoice picker: includes products hidden from the website. */
+    public function scopeSellableByStaff(Builder $q): Builder
+    {
+        return $q->where('products.approval_status', 'approved')
             ->where(fn ($w) => $w->whereNull('products.vendor_id')->orWhereHas('vendor', fn ($v) => $v->where('status', 'active')));
     }
 

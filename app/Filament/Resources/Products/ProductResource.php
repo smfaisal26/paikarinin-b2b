@@ -27,7 +27,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -108,7 +107,8 @@ class ProductResource extends Resource
                     ->formatStateUsing(fn (?string $state) => Product::APPROVAL[$state] ?? $state)
                     ->color(fn (?string $state) => ProductParts::approvalColor((string) $state))
                     ->helperText(fn (?Product $record) => $record?->rejection_reason ? 'কারণ: '.$record->rejection_reason : null),
-                Toggle::make('is_active')->label('ওয়েবসাইটে দেখাবে')->default(true),
+                Toggle::make('is_active')->label('ওয়েবসাইটে দেখাবে')->default(true)
+                    ->helperText('বন্ধ করলে ওয়েবসাইট, অ্যাপ, সার্চ ও সাইটম্যাপে দেখাবে না; কাস্টমার অর্ডার করতে পারবে না। এডমিন প্যানেল থেকে অর্ডার/ইনভয়েসে যোগ করা যাবে।'),
                 Toggle::make('is_featured')->label('বিশেষ পণ্য (হোমপেজে)'),
                 FileUpload::make('image')->label('প্রধান ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('products')->imageEditor(),
                 FileUpload::make('gallery')->label('আরও ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->multiple()->reorderable()->disk('public')->directory('products'),
@@ -184,14 +184,14 @@ class ProductResource extends Resource
                 TextColumn::make('stock_qty')->label('স্টক')->sortable()
                     ->color(fn (Product $r) => $r->track_stock && $r->stock_qty <= 0 ? 'danger' : null),
                 ToggleColumn::make('is_stock_out')->label('Stock Out'),
-                IconColumn::make('is_active')->label('সক্রিয়')->boolean(),
+                ToggleColumn::make('is_active')->label('ওয়েবসাইটে'),
             ])
             ->filters([
                 Filter::make('low_stock')->label('কম স্টক')->query(fn ($q) => $q->where('track_stock', true)->where('stock_qty', '<=', (int) Settings::get('low_stock_threshold', 10))),
                 SelectFilter::make('category_id')->label('ক্যাটাগরি')->relationship('category', 'name'),
                 SelectFilter::make('approval_status')->label('অনুমোদন')->options(Product::APPROVAL),
                 SelectFilter::make('vendor_id')->label('ভেন্ডর')->relationship('vendor', 'name'),
-                TernaryFilter::make('is_active')->label('সক্রিয়'),
+                TernaryFilter::make('is_active')->label('ওয়েবসাইটে দেখাবে'),
             ])
             ->recordActions([
                 EditAction::make(),
