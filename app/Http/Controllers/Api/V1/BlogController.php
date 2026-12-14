@@ -28,11 +28,12 @@ class BlogController extends Controller
         $q = trim($request->string('search')->toString());
 
         $posts = BlogPost::published()->with('category')
-            ->when($request->filled('category'), fn ($query) => $query->whereHas('category', fn ($c) => $c->active()->where('slug', $request->string('category'))))
+            ->when($request->filled('category'), fn ($query) => $query->whereHas('category', fn ($c) => $c->active()->where('slug', $request->string('category')->toString())))
             ->when($request->boolean('featured'), fn ($query) => $query->where('is_featured', true))
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->where('title', 'like', '%'.addcslashes($q, '%_\\').'%')
-                ->orWhere('excerpt', 'like', '%'.addcslashes($q, '%_\\').'%')))
+                ->orWhere('excerpt', 'like', '%'.addcslashes($q, '%_\\').'%')
+                ->orWhere('content', 'like', '%'.addcslashes($q, '%_\\').'%')))
             ->orderByDesc('published_at')->orderByDesc('id')
             ->paginate(min(50, max(1, $request->integer('per_page', 20))));
 

@@ -16,14 +16,15 @@ class BlogController extends Controller
         abort_if(SkillSite::isCurrent(), 404);
 
         $category = $request->filled('category')
-            ? BlogCategory::active()->where('slug', $request->string('category'))->firstOrFail() : null;
+            ? BlogCategory::active()->where('slug', $request->string('category')->toString())->firstOrFail() : null;
         $q = trim($request->string('q')->toString());
 
         $posts = BlogPost::published()->with('category')
             ->when($category, fn ($query) => $query->where('blog_category_id', $category->id))
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->where('title', 'like', '%'.addcslashes($q, '%_\\').'%')
-                ->orWhere('excerpt', 'like', '%'.addcslashes($q, '%_\\').'%')))
+                ->orWhere('excerpt', 'like', '%'.addcslashes($q, '%_\\').'%')
+                ->orWhere('content', 'like', '%'.addcslashes($q, '%_\\').'%')))
             ->orderByDesc('is_featured')->orderByDesc('published_at')->orderByDesc('id')
             ->paginate(12)->withQueryString();
 

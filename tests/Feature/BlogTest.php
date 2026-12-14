@@ -37,6 +37,9 @@ class BlogTest extends TestCase
         $this->get('/blog?category=nope')->assertNotFound();
         $this->get('/blog?q=প্রকাশিত')->assertOk()->assertSee('প্রকাশিত লেখা')->assertSee('noindex, follow', false);
         $this->get('/')->assertSee(route('blog.index'), false)->assertSee('ব্লগ');
+        // Tag links search the article text too.
+        BlogPost::factory()->create(['title' => 'অন্য লেখা', 'content' => '<p>চকবাজার থেকে কিনুন</p>']);
+        $this->get('/blog?q=চকবাজার')->assertOk()->assertSee('অন্য লেখা')->assertDontSee('প্রকাশিত লেখা');
     }
 
     public function test_post_page_has_article_seo_and_counts_views(): void
@@ -85,6 +88,10 @@ class BlogTest extends TestCase
         $this->assertStringContainsString(route('blog.show', $live), $xml);
         $this->assertStringNotContainsString('draft-post', $xml);
         $this->assertStringNotContainsString('hidden-post', $xml);
+
+        // A newly published post shows up without waiting for the 30-minute cache.
+        BlogPost::factory()->create(['slug' => 'fresh-post']);
+        $this->assertStringContainsString('fresh-post', $this->get('/sitemap.xml')->getContent());
     }
 
     public function test_api_lists_and_shows_posts(): void
