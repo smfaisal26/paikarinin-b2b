@@ -505,7 +505,8 @@ class OrderResource extends Resource
         return Action::make('recordPayment')->label('পেমেন্ট গ্রহণ')->icon(Heroicon::OutlinedBanknotes)->color('success')
             ->visible(fn (Order $record) => ! $record->isCancelled() && (float) $record->due_amount > 0)
             ->schema(fn (Order $record) => [
-                TextInput::make('amount')->label('পরিমাণ (৳)')->numeric()->required()->minValue(1)->maxValue((float) $record->due_amount)->default((float) $record->due_amount),
+                TextInput::make('amount')->label('পরিমাণ (৳)')->numeric()->required()->minValue(1)->default((float) $record->due_amount)
+                    ->helperText('বাকির (৳'.number_format((float) $record->due_amount, 2).') চেয়ে বেশি দিলে বাড়তি টাকা কাস্টমারের অগ্রিম ব্যালেন্সে জমা হবে, যা ক্রেডিট লিমিটে যোগ হয় ও পরের অর্ডারে কাটা যায়।'),
                 Select::make('method')->label('মাধ্যম')->options(Payment::METHODS)->required()->default('cash'),
                 TextInput::make('reference')->label('ট্রানজেকশন আইডি / রেফারেন্স'),
                 Textarea::make('note')->label('নোট')->rows(2),

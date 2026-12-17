@@ -187,6 +187,7 @@ class OrderService
                 }
             }
             app(VendorService::class)->syncOrder($order);
+            app(AdvanceService::class)->apply($order);
 
             Activity::log('order.created', ($actor->isBackoffice() ? 'কাস্টমারের পক্ষে ' : '')."অর্ডার {$order->order_number} তৈরি (৳{$total})", $order, [
                 'customer_id' => $customer->id,
@@ -278,6 +279,7 @@ class OrderService
             $order->total = round($subtotal - $discount + $shippingCharge, 2);
             $order->save();
             $order->refreshPaymentTotals();
+            app(AdvanceService::class)->settle($order);
 
             Activity::log('order.edited', "অর্ডার {$order->order_number} এডিট (৳{$old} → ৳{$order->total})", $order, [
                 'items' => $newLines->all(),
@@ -367,6 +369,7 @@ class OrderService
                     }
                 }
                 $order->refreshPaymentTotals();
+                app(AdvanceService::class)->settle($order);
                 app(VendorService::class)->reverseSales($order);
             }
 
@@ -403,6 +406,8 @@ class OrderService
             app(PointService::class)->reverseForOrder($order);
             app(WalletService::class)->reverseReferral($order);
 
+            app(AdvanceService::class)->settle($order, owesNothing: true);
+
             $order->forceFill(['deleted_by' => auth()->id(), 'delete_reason' => mb_substr($reason, 0, 255)])->save();
             $order->delete();
 
@@ -412,20 +417,18 @@ class OrderService
         });
     }
 
+    /** Anything paid beyond the order's due goes to the customer's advance balance (usable credit). */
     public function recordPayment(Order $order, float $amount, string $method, ?string $reference = null, ?string $note = null): Payment
     {
         if ($order->isCancelled()) {
             throw ValidationException::withMessages(['amount' => 'বাতিল অর্ডারে পেমেন্ট নেওয়া যাবে না।']);
         }
-        if ($amount <= 0 || $amount > (float) $order->due_amount + 0.001) {
-            throw ValidationException::withMessages(['amount' => 'পরিমাণ ০ থেকে বাকি (৳'.number_format((float) $order->due_amount, 2).') এর মধ্যে হতে হবে।']);
+        if ($amount <= 0) {
+            throw ValidationException::withMessages(['amount' => 'পরিমাণ ০ এর বেশি হতে হবে।']);
         }
 
         return DB::transaction(function () use ($order, $amount, $method, $reference, $note) {
-            $fresh = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if ($amount > (float) $fresh->due_amount + 0.001) {
-                throw ValidationException::withMessages(['amount' => 'পরিমাণ বাকি (৳'.number_format((float) $fresh->due_amount, 2).') এর বেশি।']);
-            }
+            Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             $payment = $order->payments()->create([
                 'customer_id' => $order->customer_id,
                 'amount' => $amount,
@@ -440,6 +443,7 @@ class OrderService
             Activity::log('payment.recorded', "অর্ডার {$order->order_number}: ৳{$amount} পেমেন্ট ({$method})", $order, [
                 'payment_id' => $payment->id,
             ]);
+            app(AdvanceService::class)->settle($order);
 
             return $payment;
         });

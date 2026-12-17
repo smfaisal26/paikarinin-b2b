@@ -23,7 +23,7 @@ class PaymentsRelationManager extends RelationManager
         return $table->columns([
             TextColumn::make('paid_at')->label('তারিখ')->dateTime('d M y, h:i A'),
             TextColumn::make('amount')->label('পরিমাণ')->money('BDT'),
-            TextColumn::make('method')->label('মাধ্যম')->formatStateUsing(fn ($state) => Payment::METHODS[$state] ?? $state),
+            TextColumn::make('method')->label('মাধ্যম')->formatStateUsing(fn ($state) => Payment::methodLabel($state)),
             TextColumn::make('reference')->label('রেফারেন্স')->placeholder('—'),
             TextColumn::make('receiver.name')->label('গ্রহণ করেছেন')->placeholder('—'),
             TextColumn::make('note')->label('নোট')->placeholder('—')->limit(30),
