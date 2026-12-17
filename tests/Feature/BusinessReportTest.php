@@ -26,9 +26,14 @@ class BusinessReportTest extends TestCase
 
     private array $ship = ['shipping_name' => 'Shop', 'shipping_phone' => '01712345678', 'shipping_address' => 'Dhaka', 'shipping_area' => 'inside_dhaka'];
 
-    private function order(User $customer, Product $product, int $qty, float $discount = 0)
+    private function order(User $customer, Product $product, int $qty, float $discount = 0, bool $deliver = true)
     {
-        return app(OrderService::class)->place($customer, [['product_id' => $product->id, 'quantity' => $qty]], $this->ship, PaymentMethod::Cod, User::factory()->admin()->create(), discount: $discount);
+        $order = app(OrderService::class)->place($customer, [['product_id' => $product->id, 'quantity' => $qty]], $this->ship, PaymentMethod::Cod, User::factory()->admin()->create(), discount: $discount);
+        if ($deliver) {
+            $order->update(['status' => OrderStatus::Delivered, 'delivered_at' => now()]);
+        }
+
+        return $order;
     }
 
     public function test_purchase_price_is_frozen_on_order_and_profit_subtracts_cost_and_expenses(): void
@@ -40,25 +45,30 @@ class BusinessReportTest extends TestCase
         $o1 = $this->order($customer, $a, 10, discount: 50);   // 1000 - 50, cost 700
         $this->assertEquals(70, $o1->items[0]->unit_cost);
         $this->order($customer, $b, 2);                           // 400, cost unknown
-        $cancelled = $this->order($customer, $a, 5);
+        $cancelled = $this->order($customer, $a, 5, deliver: false);
         app(OrderService::class)->changeStatus($cancelled, OrderStatus::Cancelled);
+        $this->order($customer, $a, 7, deliver: false);            // not delivered yet: no profit
+        $old = $this->order($customer, $a, 3, deliver: false);     // placed last month, delivered today
+        $old->forceFill(['created_at' => now()->subMonths(2)])->save();
+        $old->update(['status' => OrderStatus::Delivered, 'delivered_at' => now()]);
 
         $a->update(['purchase_price' => 90]);                     // later price change must not rewrite old profit
         Expense::create(['expense_date' => today(), 'category' => 'ভাড়া', 'title' => 'দোকান ভাড়া', 'amount' => 100]);
         Expense::create(['expense_date' => today()->subMonths(2), 'category' => 'ভাড়া', 'title' => 'পুরনো', 'amount' => 999]);
 
         $s = app(ReportService::class)->summary(today()->startOfMonth(), today());
-        $this->assertSame(2, $s['orders']);
-        $this->assertEquals(1350, $s['net_sales']);
-        $this->assertEquals(700, $s['cost']);
-        $this->assertEquals(650, $s['gross_profit']);
+        $this->assertSame(3, $s['orders']);
+        $this->assertEquals(1650, $s['net_sales']);
+        $this->assertEquals(910, $s['cost']);
+        $this->assertEquals(740, $s['gross_profit']);
         $this->assertEquals(100, $s['expenses']);
-        $this->assertEquals(550, $s['net_profit']);
+        $this->assertEquals(640, $s['net_profit']);
+        $this->assertEquals(['orders' => 1, 'sales' => 700.0], app(ReportService::class)->pendingDelivery());
         $this->assertSame(1, $s['missing_cost']);
 
         $top = app(ReportService::class)->products(today()->subDays(6), today(), 10);
         $this->assertSame('Shirt', $top[0]['name']);
-        $this->assertEquals(300, $top[0]['profit']);
+        $this->assertEquals(390, $top[0]['profit']);
         $this->assertSame('Pant', $top[1]['name']);
         $this->assertSame('রহিম স্টোর', app(ReportService::class)->customers(today()->subDays(6), today(), 10)[0]['name']);
     }
