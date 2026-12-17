@@ -24,7 +24,15 @@ class Payment extends Model
 
     public static function methodLabel(string $method): string
     {
-        return $method === self::ADVANCE ? 'অগ্রিম ব্যালেন্স' : (self::METHODS[$method] ?? $method);
+        return match ($method) {
+            self::ADVANCE => 'অগ্রিম ব্যালেন্স',
+            'advance_deposit' => 'অগ্রিম জমা (হাতে এন্ট্রি)',
+            'advance_refund' => 'অগ্রিম ফেরত (হাতে এন্ট্রি)',
+            'sslcommerz' => 'অনলাইন',
+            'wallet' => 'ওয়ালেট',
+            'credit' => 'ক্রেডিট',
+            default => self::METHODS[$method] ?? $method,
+        };
     }
 
     public function order(): BelongsTo

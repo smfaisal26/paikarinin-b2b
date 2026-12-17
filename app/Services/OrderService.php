@@ -279,7 +279,9 @@ class OrderService
             $order->total = round($subtotal - $discount + $shippingCharge, 2);
             $order->save();
             $order->refreshPaymentTotals();
+            // Edited down: extra paid goes to the balance. Edited up: the customer's balance pays the new due.
             app(AdvanceService::class)->settle($order);
+            app(AdvanceService::class)->apply($order);
 
             Activity::log('order.edited', "অর্ডার {$order->order_number} এডিট (৳{$old} → ৳{$order->total})", $order, [
                 'items' => $newLines->all(),

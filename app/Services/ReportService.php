@@ -10,6 +10,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Business numbers for the dashboard and the report page.
@@ -204,13 +205,28 @@ class ReportService
         ]);
     }
 
-    /** Money received in the period, by method. */
+    /**
+     * Money received in the period, by method. Order payments moved to/from the advance balance are
+     * not new money and are skipped; advance deposits/refunds the admin entered by hand are real cash
+     * and are listed as advance_deposit / advance_refund.
+     */
     public function payments(CarbonInterface $from, CarbonInterface $to): Collection
     {
-        return DB::table('payments')->where('status', 'completed')->where('method', '!=', 'advance')
-            ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
-            ->selectRaw('method, COUNT(*) as n, SUM(amount) as amount')->groupBy('method')->orderByDesc('amount')->get()
+        $range = [$from->copy()->startOfDay(), $to->copy()->endOfDay()];
+        $rows = DB::table('payments')->where('status', 'completed')->where('method', '!=', 'advance')
+            ->whereBetween('paid_at', $range)
+            ->selectRaw('method, COUNT(*) as n, SUM(amount) as amount')->groupBy('method')->get()
             ->map(fn ($r) => ['method' => $r->method, 'count' => (int) $r->n, 'amount' => (float) $r->amount]);
+
+        if (Schema::hasTable('advance_transactions')) {
+            $manual = DB::table('advance_transactions')->where('type', 'adjusted')->whereBetween('created_at', $range)
+                ->selectRaw("CASE WHEN amount >= 0 THEN 'advance_deposit' ELSE 'advance_refund' END as method, COUNT(*) as n, SUM(amount) as amount")
+                ->groupBy('method')->get()
+                ->map(fn ($r) => ['method' => $r->method, 'count' => (int) $r->n, 'amount' => (float) $r->amount]);
+            $rows = $rows->concat($manual);
+        }
+
+        return $rows->sortByDesc('amount')->values();
     }
 
     /** Customers who owe money now (all open orders, not limited to the period). */
