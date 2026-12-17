@@ -21,7 +21,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'slug', 'sku', 'short_description', 'description', 'unit',
         'meta_title', 'meta_description', 'meta_keywords', 'og_image', 'noindex',
-        'base_price', 'mrp', 'moq', 'order_step', 'stock_qty', 'track_stock', 'is_stock_out', 'image', 'gallery',
+        'base_price', 'purchase_price', 'mrp', 'moq', 'order_step', 'stock_qty', 'track_stock', 'is_stock_out', 'image', 'gallery',
         'is_active', 'is_featured', 'vendor_id', 'commission_percent', 'approval_status', 'rejection_reason', 'approved_at', 'approved_by',
     ];
 
@@ -35,6 +35,7 @@ class Product extends Model
     {
         return [
             'base_price' => 'decimal:2',
+            'purchase_price' => 'decimal:2',
             'mrp' => 'decimal:2',
             'moq' => 'integer',
             'order_step' => 'integer',
@@ -104,6 +105,21 @@ class Product extends Model
             $this->stock_qty = (int) $this->variants()->sum('stock_qty');
             $this->saveQuietly();
         }
+    }
+
+    /**
+     * Our cost for one unit, frozen on order lines for profit reports.
+     * Vendor goods cost what we pay the vendor (price minus commission); our own goods use the
+     * variant's purchase price, else the product's. Null when no purchase price was entered.
+     */
+    public function unitCost(?ProductVariant $variant, float $unitPrice): ?float
+    {
+        if ($this->vendor_id !== null) {
+            return round($unitPrice * (100 - (float) ($this->commissionRate() ?? 0)) / 100, 2);
+        }
+        $cost = $variant?->purchase_price ?? $this->purchase_price;
+
+        return $cost !== null ? (float) $cost : null;
     }
 
     /** Commission % on this product: its own rate, else the vendor's default. Null for Paikarinin's own products. */

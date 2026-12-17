@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -122,6 +123,7 @@ class OrderService
                     'unit' => $product->unit,
                     'quantity' => $qty,
                     'unit_price' => $unit,
+                    'unit_cost' => $product->unitCost($variant, (float) $unit),
                     'line_total' => round($unit * $qty, 2),
                 ];
             }
@@ -248,6 +250,7 @@ class OrderService
                     'unit' => $product->unit,
                     'quantity' => $line['quantity'],
                     'unit_price' => round($line['unit_price'], 2),
+                    'unit_cost' => $this->editedUnitCost($product, $variant, $old, (float) $line['unit_price']),
                     'line_total' => round($line['unit_price'] * $line['quantity'], 2),
                 ]);
             }
@@ -282,6 +285,22 @@ class OrderService
 
             return $order->load('items');
         });
+    }
+
+    /** Cost for an edited line: vendor goods follow the (kept) commission, own goods keep the cost frozen at order time. */
+    private function editedUnitCost(Product $product, ?ProductVariant $variant, ?OrderItem $old, float $unitPrice): ?float
+    {
+        $vendorId = $old ? $old->vendor_id : $product->vendor_id;
+        if ($vendorId !== null) {
+            $commission = $old ? (float) ($old->commission_percent ?? 0) : (float) ($product->commissionRate() ?? 0);
+
+            return round($unitPrice * (100 - $commission) / 100, 2);
+        }
+        if ($old?->unit_cost !== null && (! $variant || $old->variant_id === $variant->id)) {
+            return (float) $old->unit_cost;
+        }
+
+        return $product->unitCost($variant, $unitPrice);
     }
 
     /** "12" or "12:5" (product:variant) so the same product in two variants stays two lines. */

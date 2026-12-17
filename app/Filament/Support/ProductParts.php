@@ -17,17 +17,19 @@ use Filament\Support\Icons\Heroicon;
 /** Form/table pieces shared by the admin and vendor product screens. */
 class ProductParts
 {
-    public static function variantsSection(): Section
+    public static function variantsSection(bool $withCost = false): Section
     {
         return Section::make('ভ্যারিয়েশন (সাইজ / রং ইত্যাদি)')->columnSpan(2)->collapsible()
             ->description('ভ্যারিয়েশন থাকলে কাস্টমারকে একটি বেছে নিতে হবে, স্টক প্রতিটির আলাদা। দাম খালি রাখলে পণ্যের দামই প্রযোজ্য।')
             ->schema([
-                Repeater::make('variants')->hiddenLabel()->relationship()->columns(5)->defaultItems(0)
+                Repeater::make('variants')->hiddenLabel()->relationship()->columns($withCost ? 6 : 5)->defaultItems(0)
                     ->orderColumn('sort')->addActionLabel('ভ্যারিয়েশন যোগ করুন')
                     ->schema([
                         TextInput::make('name')->label('নাম (যেমন লাল / XL)')->required()->maxLength(100)->columnSpan(2),
                         TextInput::make('sku')->label('SKU (ঐচ্ছিক)')->maxLength(100),
                         TextInput::make('price')->label('দাম (ঐচ্ছিক)')->prefix('৳')->numeric()->minValue(0),
+                        TextInput::make('purchase_price')->label('ক্রয়মূল্য (ঐচ্ছিক)')->prefix('৳')->numeric()->minValue(0)
+                            ->visible($withCost)->dehydrated($withCost),
                         TextInput::make('stock_qty')->label('স্টক')->numeric()->integer()->minValue(0)->default(0)
                             ->disabled(fn (?ProductVariant $record) => $record !== null)
                             ->dehydrated(fn (?ProductVariant $record) => $record === null)
