@@ -48,6 +48,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'role' => Role::class,
             'is_active' => 'boolean',
             'credit_limit' => 'decimal:2',
+            'advance_balance' => 'decimal:2',
             'customer_group_id' => 'integer',
             'vendor_id' => 'integer',
             'permissions' => 'array',
@@ -119,9 +120,13 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return round((float) $this->orders()->open()->sum('due_amount'), 2);
     }
 
+    /** Credit limit plus the customer's advance balance (extra money they paid us), minus what they owe. */
     public function availableCredit(): float
     {
-        return max(0, round((float) $this->credit_limit - $this->outstandingDue(), 2));
+        // Balance read fresh: it changes in other requests (payments) while this model may be stale.
+        $advance = $this->exists ? (float) static::whereKey($this->id)->value('advance_balance') : (float) $this->advance_balance;
+
+        return max(0, round((float) $this->credit_limit + $advance - $this->outstandingDue(), 2));
     }
 
     public function isAdmin(): bool

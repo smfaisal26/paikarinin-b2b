@@ -4,6 +4,7 @@
         <div class="card px-4 py-2 text-sm">
             মোট বাকি: <strong class="text-red-600">৳{{ number_format($due, 2) }}</strong>
             @if($user->credit_limit > 0) · ক্রেডিট লিমিট: ৳{{ number_format($user->credit_limit, 2) }}@endif
+            @if($user->advance_balance > 0) · অগ্রিম জমা: ৳{{ number_format($user->advance_balance, 2) }} (পরের অর্ডারে কাটা যাবে)@endif
         </div>
     </div>
     @if($orders->isEmpty())

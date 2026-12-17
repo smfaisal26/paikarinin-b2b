@@ -7,6 +7,7 @@ use App\Filament\Concerns\StaffCannotDelete;
 use App\Models\CustomerGroup;
 use App\Models\User;
 use App\Services\AccountDeletionService;
+use App\Services\AdvanceService;
 use App\Services\PointService;
 use App\Services\WalletService;
 use App\Support\Activity;
@@ -99,6 +100,10 @@ class CustomerResource extends Resource
                 TextEntry::make('due_summary')->label('বর্তমান বাকি')
                     ->state(fn (?User $record) => $record ? '৳'.number_format($record->outstandingDue(), 2).' (ব্যবহারযোগ্য ক্রেডিট ৳'.number_format($record->availableCredit(), 2).')' : '—')
                     ->visibleOn('edit'),
+                TextEntry::make('advance_summary')->label('অগ্রিম ব্যালেন্স')
+                    ->state(fn (?User $record) => $record ? '৳'.number_format((float) $record->advance_balance, 2) : '—')
+                    ->helperText('ইনভয়েসের চেয়ে বেশি পেমেন্টের বাড়তি টাকা। ক্রেডিট লিমিটে যোগ হয় ও পরের অর্ডারে নিজে থেকে কাটা যায়।')
+                    ->visibleOn('edit'),
                 TextEntry::make('wallet_summary')->label('ওয়ালেট')
                     ->state(fn (?User $record) => $record ? '৳'.number_format((float) $record->wallet_balance, 2).' | রেফার করেছেন: '.$record->referrals()->count().' জন' : '—')
                     ->visibleOn('edit'),
@@ -119,6 +124,8 @@ class CustomerResource extends Resource
                     ->sum(['orders' => fn ($q) => $q->whereNotIn('status', ['cancelled', 'returned'])], 'due_amount')
                     ->color(fn ($state) => $state > 0 ? 'danger' : null),
                 TextColumn::make('credit_limit')->label('ক্রেডিট লিমিট')->money('BDT')->toggleable(),
+                TextColumn::make('advance_balance')->label('অগ্রিম')->money('BDT')->sortable()->toggleable()
+                    ->color(fn ($state) => $state > 0 ? 'success' : null),
                 TextColumn::make('points_balance')->label('পয়েন্ট')->sortable()->toggleable(),
                 TextColumn::make('wallet_balance')->label('ওয়ালেট')->money('BDT')->sortable()->toggleable(),
                 IconColumn::make('partner_since')->label('পার্টনার')->boolean()->getStateUsing(fn (User $r) => $r->isPartner())->toggleable(),
@@ -184,6 +191,22 @@ class CustomerResource extends Resource
                             }
                         })
                         ->successNotificationTitle('ওয়ালেট আপডেট হয়েছে'),
+                    Action::make('adjustAdvance')->label('অগ্রিম ব্যালেন্স জমা/ফেরত')->icon(Heroicon::OutlinedBanknotes)
+                        ->visible(fn () => auth()->user()?->isAdmin())
+                        ->modalDescription(fn (User $r) => 'বর্তমান অগ্রিম: ৳'.number_format((float) $r->advance_balance, 2).' — কাস্টমার আগাম টাকা দিলে প্লাস, টাকা ফেরত দিলে মাইনাস দিন (যেমন -৫০০)।')
+                        ->schema([
+                            TextInput::make('amount')->label('পরিমাণ (৳)')->numeric()->required()->notIn([0]),
+                            TextInput::make('note')->label('কারণ / মাধ্যম')->required()->maxLength(200),
+                        ])
+                        ->action(function (User $record, array $data, Action $action) {
+                            try {
+                                app(AdvanceService::class)->adjust($record, (float) $data['amount'], $data['note']);
+                            } catch (ValidationException $e) {
+                                Notification::make()->title('করা যায়নি')->body(collect($e->errors())->flatten()->implode("\n"))->danger()->send();
+                                $action->halt();
+                            }
+                        })
+                        ->successNotificationTitle('অগ্রিম ব্যালেন্স আপডেট হয়েছে'),
                     Action::make('verifyEmail')->label('ইমেইল ম্যানুয়ালি ভেরিফাই')->icon(Heroicon::OutlinedEnvelope)
                         ->visible(fn (User $r) => ! $r->hasVerifiedEmail())->requiresConfirmation()
                         ->action(fn (User $r) => $r->markEmailAsVerified()),
@@ -199,7 +222,7 @@ class CustomerResource extends Resource
     public static function hasHistory(User $user): bool
     {
         if ($user->orders()->exists() || $user->referrals()->exists()
-            || (float) $user->wallet_balance != 0.0 || (int) $user->points_balance !== 0) {
+            || (float) $user->wallet_balance != 0.0 || (float) $user->advance_balance != 0.0 || (int) $user->points_balance !== 0) {
             return true;
         }
         foreach (['wallet_transactions', 'point_transactions', 'reward_claims', 'course_enrollments'] as $table) {

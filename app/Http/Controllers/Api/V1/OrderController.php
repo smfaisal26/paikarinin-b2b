@@ -20,6 +20,7 @@ class OrderController extends Controller
             ->additional(['meta' => [
                 'outstanding_due' => $request->user()->outstandingDue(),
                 'credit_limit' => (float) $request->user()->credit_limit,
+                'advance_balance' => (float) $request->user()->advance_balance,
                 'available_credit' => $request->user()->availableCredit(),
             ]]);
     }

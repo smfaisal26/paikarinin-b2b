@@ -127,7 +127,7 @@ class OrderServiceTest extends TestCase
         $this->assertEquals(0, $customer->outstandingDue());
 
         $this->expectException(ValidationException::class);
-        $this->orders->recordPayment($order->fresh(), 1, 'cash'); // overpayment
+        $this->orders->recordPayment($order->fresh(), 0, 'cash');
     }
 
     public function test_status_flow_and_cancel_restores_stock(): void

@@ -19,6 +19,14 @@ class Payment extends Model
         'bank' => 'ব্যাংক', 'courier_cod' => 'কুরিয়ার COD', 'other' => 'অন্যান্য',
     ];
 
+    /** Internal move to/from the customer's advance balance; not new money, so not in cash reports. */
+    public const ADVANCE = 'advance';
+
+    public static function methodLabel(string $method): string
+    {
+        return $method === self::ADVANCE ? 'অগ্রিম ব্যালেন্স' : (self::METHODS[$method] ?? $method);
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

@@ -207,7 +207,7 @@ class ReportService
     /** Money received in the period, by method. */
     public function payments(CarbonInterface $from, CarbonInterface $to): Collection
     {
-        return DB::table('payments')->where('status', 'completed')
+        return DB::table('payments')->where('status', 'completed')->where('method', '!=', 'advance')
             ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->selectRaw('method, COUNT(*) as n, SUM(amount) as amount')->groupBy('method')->orderByDesc('amount')->get()
             ->map(fn ($r) => ['method' => $r->method, 'count' => (int) $r->n, 'amount' => (float) $r->amount]);
