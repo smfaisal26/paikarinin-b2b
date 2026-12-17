@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\PaymentMethod;
 use App\Filament\Concerns\AdminOnly;
+use App\Models\BlogCategory;
 use App\Services\Ai\ProductDescriptionWriter;
 use App\Services\Courier\SteadfastService;
 use App\Services\Sms\SmsService;
@@ -113,6 +114,25 @@ class ManageSettings extends Page
                         ->helperText('চালু করলে যেসব পণ্যে MRP দেওয়া আছে, গুগল সার্চে দাম আর স্টক দেখাতে পারে। পাইকারি দাম কখনো দেখানো হয় না।'),
                     TextEntry::make('sitemap_url')->label('Sitemap (Search Console-এ জমা দিন)')
                         ->state(fn () => route('sitemap'))->copyable(),
+                ]),
+            Section::make('অটো ব্লগ (প্রতিদিন AI পোস্ট)')->columns(2)
+                ->description('চালু করলে প্রতিদিন নির্দিষ্ট সময়ের পর AI নিজে একটা নতুন বিষয় বেছে ওয়েবে রিসার্চ করে SEO-সহ একটা ব্লগ লিখবে (শিরোনাম, শুরুর হুক, ডেসক্রিপশন, ট্যাগ, মানানসই ছবি)। উপরের "AI প্রোডাক্ট বিবরণ" অংশে API Key আর AI চালু থাকতে হবে। খরচ আনুমানিক: Opus-এ প্রতি লেখায় ৫০-৯০ টাকা, Sonnet-এ এর অর্ধেকের মতো।')
+                ->schema([
+                    Toggle::make('blog_auto_enabled')->label('প্রতিদিন অটো ব্লগ পোস্ট চালু')->columnSpanFull(),
+                    TextInput::make('blog_auto_time')->label('কখন থেকে লিখবে (বাংলাদেশ সময়)')->type('time')->required()
+                        ->regex('/^([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$/')
+                        ->helperText('এই সময়ের পর সাইটে প্রথম ভিজিট বা cron চললেই লেখা শুরু হবে, দিনে একটাই।'),
+                    Select::make('blog_auto_status')->label('লেখা হলে')->required()
+                        ->options(['published' => 'সাথে সাথে পাবলিশ', 'draft' => 'ড্রাফট রাখবে (আমি দেখে পাবলিশ করব)']),
+                    Select::make('blog_auto_category_id')->label('ক্যাটাগরি')->placeholder('AI বিষয় দেখে বেছে নেবে')
+                        ->options(fn () => BlogCategory::active()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all()),
+                    TextInput::make('pexels_api_key')->label('Pexels API Key (ঐচ্ছিক, ভালো ছবির জন্য)')->password()->revealable()->autocomplete('new-password')
+                        ->placeholder(fn () => filled(Settings::get('pexels_api_key')) ? '•••••• সেভ করা আছে' : 'pexels.com/api থেকে ফ্রি Key')
+                        ->helperText('না দিলে ফ্রি পাবলিক-ডোমেইন ছবি (Openverse) নেবে।'),
+                    Textarea::make('blog_auto_topics')->label('কোন ধরনের বিষয়ে লিখবে')->rows(6)->columnSpanFull()
+                        ->helperText('প্রতি লাইনে একটা ধারণা। AI এর মধ্য থেকে বা কাছাকাছি নতুন বিষয় বেছে নেবে, আগের লেখার সাথে মিলবে না।'),
+                    TextEntry::make('blog_auto_status_info')->label('শেষ অটো পোস্ট')->columnSpanFull()
+                        ->state(fn () => Settings::get('blog_auto_last_result') ?: 'এখনো কোনো অটো পোস্ট হয়নি'),
                 ]),
             Section::make('দাম দেখার নিয়ম')->schema([
                 Toggle::make('customer_approval_required')->label('অ্যাকাউন্ট ভেরিফাইয়ের পর অ্যাডমিন অনুমোদনও লাগবে')
