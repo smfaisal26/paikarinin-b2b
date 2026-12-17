@@ -84,12 +84,23 @@ class Settings
         'seo_blog_title' => 'ব্লগ: পাইকারি ব্যবসার গাইড ও টিপস | Paikarinin.com',
         'seo_blog_description' => 'পাইকারি পণ্য কোথায় পাবেন, কীভাবে দোকান বা অনলাইন ব্যবসা শুরু করবেন, লাভ বাড়ানোর উপায়: দোকানদার ও ব্যবসায়ীদের জন্য সহজ বাংলা গাইড।',
         'google_site_verification' => '',
+        // Daily auto blog post (AI research + article + photo). blog_auto_last_* are bookkeeping.
+        'blog_auto_enabled' => false,
+        'blog_auto_time' => '10:00',
+        'blog_auto_status' => 'published',
+        'blog_auto_category_id' => null,
+        'blog_auto_topics' => "পাইকারি পণ্য কোথায় পাওয়া যায় (ঢাকা ও সারা দেশের পাইকারি বাজার)\nকম পুঁজিতে ব্যবসা শুরুর আইডিয়া\nদোকান চালানো ও লাভ বাড়ানোর টিপস\nফেসবুক পেজ ও অনলাইনে পণ্য বিক্রির কৌশল\nমৌসুমি ও উৎসবের ব্যবসা (ঈদ, পূজা, শীত, বৈশাখ)\nস্টক, হিসাব আর বাকি ব্যবস্থাপনা\nব্যবসার লাইসেন্স, ট্রেড লাইসেন্স ও কাগজপত্র\nপাইকারি কেনার সময় যাচাই ও দরদাম",
+        'blog_auto_last_date' => '',
+        'blog_auto_last_attempt' => '',
+        'blog_auto_attempts' => '',
+        'blog_auto_last_result' => '',
+        'pexels_api_key' => '',
         // Facebook Conversions API (server-side events)
         'fb_capi_token' => '',
     ];
 
     /** Stored encrypted at rest and never written to the activity log. */
-    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token', 'sms_api_key', 'ai_api_key'];
+    public const SECRETS = ['steadfast_api_key', 'steadfast_secret_key', 'steadfast_webhook_token', 'fb_capi_token', 'sms_api_key', 'ai_api_key', 'pexels_api_key'];
 
     public static function all(): array
     {

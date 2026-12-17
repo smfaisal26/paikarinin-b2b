@@ -72,7 +72,7 @@ TXT;
      * POST to the Claude Messages API with the admin's key and model. Shared by the
      * description and SEO writers. Throws RuntimeException with a Bengali message on failure.
      */
-    public static function request(array $body, string $logLabel): Response
+    public static function request(array $body, string $logLabel, int $timeout = 90): Response
     {
         $model = (string) Settings::get('ai_model', 'claude-opus-5-5');
         if (! array_key_exists($model, self::MODELS)) {
@@ -80,7 +80,7 @@ TXT;
         }
 
         try {
-            $response = Http::timeout(90)
+            $response = Http::timeout($timeout)
                 ->withHeaders([
                     'x-api-key' => (string) Settings::get('ai_api_key'),
                     'anthropic-version' => '2026-10-21',
