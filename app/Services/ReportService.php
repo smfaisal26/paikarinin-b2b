@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Business numbers for the dashboard and the report page.
  *
- * A sale = an order that is not cancelled, returned or deleted, counted on the day it was placed.
+ * A sale (and its profit) = a delivered, not deleted order, counted on the day it was delivered
+ * (FAISAL, 2026-12-17: profit only counts once the order is delivered).
  * Cost = qty x unit cost frozen on the order line; older lines without one fall back to the
  * current purchase price (vendor goods: price minus commission). Lines with no cost at all count as 0
  * and are reported in missing_cost so the admin knows to fill purchase prices.
@@ -36,14 +37,34 @@ class ReportService
             ->leftJoin('products as p', 'p.id', '=', 'oi.product_id')
             ->leftJoin('product_variants as pv', 'pv.id', '=', 'oi.variant_id')
             ->whereNull('o.deleted_at')
-            ->whereNotIn('o.status', self::CLOSED)
-            ->whereBetween('o.created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()]);
+            ->where('o.status', OrderStatus::Delivered->value)
+            ->whereRaw(self::dateSql('o').' BETWEEN ? AND ?', self::bounds($from, $to));
     }
 
     public function orders(CarbonInterface $from, CarbonInterface $to): \Illuminate\Database\Eloquent\Builder
     {
-        return Order::query()->whereNotIn('orders.status', self::CLOSED)
-            ->whereBetween('orders.created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()]);
+        return Order::query()->where('orders.status', OrderStatus::Delivered->value)
+            ->whereRaw(self::dateSql('orders').' BETWEEN ? AND ?', self::bounds($from, $to));
+    }
+
+    /** Day a sale counts on: delivery time (older rows without one fall back to order time). */
+    private static function dateSql(string $table): string
+    {
+        return "COALESCE({$table}.delivered_at, {$table}.created_at)";
+    }
+
+    private static function bounds(CarbonInterface $from, CarbonInterface $to): array
+    {
+        return [$from->copy()->startOfDay()->format('Y-m-d H:i:s'), $to->copy()->endOfDay()->format('Y-m-d H:i:s')];
+    }
+
+    /** Open orders not delivered yet: their profit is still to come. */
+    public function pendingDelivery(): array
+    {
+        $r = Order::query()->whereNotIn('status', [...self::CLOSED, OrderStatus::Delivered->value])->toBase()
+            ->selectRaw('COUNT(*) as n, COALESCE(SUM(subtotal - discount), 0) as sales')->first();
+
+        return ['orders' => (int) $r->n, 'sales' => (float) $r->sales];
     }
 
     private function expenseQuery(CarbonInterface $from, CarbonInterface $to): \Illuminate\Database\Eloquent\Builder
@@ -92,9 +113,9 @@ class ReportService
     public function daily(CarbonInterface $from, CarbonInterface $to): Collection
     {
         $orders = $this->orders($from, $to)->toBase()
-            ->selectRaw('DATE(created_at) as d, COUNT(*) as n, SUM(subtotal - discount) as sales')
+            ->selectRaw('DATE('.self::dateSql('orders').') as d, COUNT(*) as n, SUM(subtotal - discount) as sales')
             ->groupBy('d')->get()->keyBy('d');
-        $costs = $this->lines($from, $to)->selectRaw('DATE(o.created_at) as d, '.self::costSum().' as cost')
+        $costs = $this->lines($from, $to)->selectRaw('DATE('.self::dateSql('o').') as d, '.self::costSum().' as cost')
             ->groupBy('d')->pluck('cost', 'd');
         $expenses = $this->expenseQuery($from, $to)
             ->toBase()->selectRaw('DATE(expense_date) as d, SUM(amount) as amount')->groupBy('d')->pluck('amount', 'd');

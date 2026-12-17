@@ -68,7 +68,7 @@
         @if ($d['type'] === 'pl')
             @php $s = $d['summary']; @endphp
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem;margin-bottom:1rem">
-                @foreach ([['অর্ডার', number_format($s['orders'])], ['বিক্রি হওয়া পিস', number_format($s['qty'])], ['নিট বিক্রি', $tk($s['net_sales'])], ['নিট লাভ', $tk($s['net_profit'])], ['মার্জিন', $s['margin'].'%'], ['এই অর্ডারগুলোর বাকি', $tk($s['due'])]] as [$label, $value])
+                @foreach ([['অর্ডার', number_format($s['orders'])], ['বিক্রি হওয়া পিস', number_format($s['qty'])], ['নিট বিক্রি', $tk($s['net_sales'])], ['নিট লাভ', $tk($s['net_profit'])], ['মার্জিন', $s['margin'].'%'], ['ডেলিভারি হওয়া অর্ডারের বাকি', $tk($s['due'])]] as [$label, $value])
                     <div style="{{ $box }};padding:.75rem">
                         <p style="font-size:.75rem;color:#6b7280;margin:0">{{ $label }}</p>
                         <p style="font-size:1.2rem;font-weight:700;margin:0">{{ $value }}</p>
@@ -91,7 +91,7 @@
             </table>
             <p style="font-size:.8rem;color:#6b7280;margin:.75rem 0 0">
                 ডেলিভারি চার্জ (৳{{ number_format($s['shipping'], 0) }}) লাভে ধরা হয়নি; কুরিয়ার খরচ এক্সপেন্সে লিখলে সেটা বাদ যাবে।
-                বাতিল/রিটার্ন অর্ডার বাদ। অর্ডারের তারিখ অনুযায়ী হিসাব।
+                শুধু ডেলিভারি সম্পন্ন অর্ডার ধরা হয়েছে, ডেলিভারির তারিখ অনুযায়ী। ডেলিভারির অপেক্ষায় থাকা অর্ডার লাভে আসবে ডেলিভারি হলে।
             </p>
             @if ($s['missing_cost'] > 0)
                 <p style="font-size:.85rem;color:#dc2626;margin:.5rem 0 0">
