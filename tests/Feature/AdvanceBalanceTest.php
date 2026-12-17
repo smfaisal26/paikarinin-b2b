@@ -151,4 +151,25 @@ class AdvanceBalanceTest extends TestCase
         $this->assertSame('রকেট', Payment::methodLabel('rocket'));
         $this->assertSame('কুরিয়ার COD', Payment::methodLabel('courier_cod'));
     }
+
+    public function test_backfill_moves_old_overpayments_to_advance(): void
+    {
+        $c = User::factory()->create();
+        $order = $this->order($c); // 1000
+        $cancelled = $this->order($c);
+        // Old data: paid above total without the advance logic.
+        foreach ([$order, $cancelled] as $o) {
+            $o->payments()->create(['customer_id' => $c->id, 'amount' => 1200, 'method' => 'bank', 'paid_at' => now()]);
+            $o->refreshPaymentTotals();
+            $o->save();
+        }
+        $cancelled->forceFill(['status' => OrderStatus::Cancelled])->save();
+
+        (require database_path('migrations/2026_12_19_100000_backfill_overpaid_orders_to_advance.php'))->up();
+        (require database_path('migrations/2026_12_19_100000_backfill_overpaid_orders_to_advance.php'))->up(); // idempotent
+
+        $this->assertEquals(200, $c->fresh()->advance_balance);
+        $this->assertEquals(1000, $order->fresh()->paid_amount);
+        $this->assertEquals(1200, $cancelled->fresh()->paid_amount);
+    }
 }
