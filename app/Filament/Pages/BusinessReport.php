@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Expense;
+use App\Models\Payment;
 use App\Services\ReportService;
 use BackedEnum;
 use Carbon\Carbon;
@@ -151,7 +152,7 @@ class BusinessReport extends Page
             ],
             'payments' => [
                 'columns' => ['method' => ['মাধ্যম', 'text'], 'count' => ['পেমেন্ট', 'int'], 'amount' => ['টাকা', 'money']],
-                'rows' => $r->payments($from, $to)->map(fn ($p) => ['method' => $methods[$p['method']] ?? $p['method']] + $p),
+                'rows' => $r->payments($from, $to)->map(fn ($p) => ['method' => Payment::methodLabel($p['method'])] + $p),
                 'sum' => ['count', 'amount'],
             ],
             'dues' => [

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\AdvanceService;
@@ -115,5 +116,39 @@ class AdvanceBalanceTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(AdvanceService::class)->adjust($c, -600, 'বেশি');
+    }
+
+    public function test_edit_up_uses_existing_advance_balance(): void
+    {
+        $c = User::factory()->create();
+        app(AdvanceService::class)->adjust($c, 300, 'আগাম');
+        $order = $this->order($c, 100, 5); // 500, advance 300 used at placing
+        $this->assertEquals(200, $order->fresh()->due_amount);
+        $this->orders->recordPayment($order->fresh(), 200, 'cash');
+        app(AdvanceService::class)->adjust($c, 250, 'আরও আগাম');
+        $item = $order->items()->first();
+
+        $this->orders->update($order->fresh(), [['product_id' => $item->product_id, 'quantity' => 7, 'unit_price' => 100]], []);
+
+        $this->assertEquals(0, $order->fresh()->due_amount);
+        $this->assertEquals(50, $c->fresh()->advance_balance);
+    }
+
+    public function test_cash_report_lists_manual_advance_deposits_and_refunds(): void
+    {
+        $c = User::factory()->create();
+        app(AdvanceService::class)->adjust($c, 700, 'আগাম বিকাশ');
+        app(AdvanceService::class)->adjust($c, -200, 'ফেরত');
+        $order = $this->order($c, 100, 5); // paid fully from advance: not new money
+        $this->orders->recordPayment($order->fresh(), 100, 'rocket');
+
+        $rows = app(ReportService::class)->payments(today(), today())->keyBy('method');
+
+        $this->assertEquals(700, $rows['advance_deposit']['amount']);
+        $this->assertEquals(-200, $rows['advance_refund']['amount']);
+        $this->assertEquals(100, $rows['rocket']['amount']);
+        $this->assertFalse($rows->has('advance'));
+        $this->assertSame('রকেট', Payment::methodLabel('rocket'));
+        $this->assertSame('কুরিয়ার COD', Payment::methodLabel('courier_cod'));
     }
 }
