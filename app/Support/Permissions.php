@@ -14,6 +14,8 @@ class Permissions
         'vendors.pickup' => 'ভেন্ডর পিকআপ ও ওয়্যারহাউজ',
         'courses.manage' => 'কোর্স, শিক্ষার্থী ও ভর্তি পরিচালনা',
         'blog.manage' => 'ব্লগ পোস্ট লেখা ও এডিট',
+        'expenses.manage' => 'খরচ (এক্সপেন্স) লেখা ও এডিট',
+        'reports.view' => 'লাভ, ক্রয়মূল্য ও বিজনেস রিপোর্ট দেখা',
     ];
 
     public static function keys(): array

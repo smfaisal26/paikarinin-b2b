@@ -116,6 +116,10 @@ class ProductResource extends Resource
 
             Section::make('দাম ও অর্ডার নিয়ম')->columnSpan(2)->columns(3)->schema([
                 TextInput::make('base_price')->label('বেস পাইকারি দাম')->prefix('৳')->numeric()->minValue(0)->required(),
+                TextInput::make('purchase_price')->label('আমার ক্রয়মূল্য (পারচেজ প্রাইস)')->prefix('৳')->numeric()->minValue(0)
+                    ->helperText('শুধু হিসাবের জন্য, কাস্টমার দেখবে না। লাভ এই দাম ধরে হিসাব হবে।')
+                    ->visible(fn () => auth()->user()?->hasPermission('reports.view'))
+                    ->dehydrated(fn () => auth()->user()?->hasPermission('reports.view')),
                 TextInput::make('mrp')->label('খুচরা মূল্য (MRP)')->prefix('৳')->numeric()->minValue(0),
                 TextInput::make('moq')->label('সর্বনিম্ন অর্ডার (MOQ)')->numeric()->integer()->minValue(1)->default(1)->required(),
                 TextInput::make('order_step')->label('অর্ডারের গুণিতক')->numeric()->integer()->minValue(1)->default(1)
@@ -133,7 +137,7 @@ class ProductResource extends Resource
                     ->visible(fn ($get) => $get('track_stock')),
             ]),
 
-            ProductParts::variantsSection(),
+            ProductParts::variantsSection(withCost: (bool) auth()->user()?->hasPermission('reports.view')),
 
             SeoSection::make(admin: true),
 
@@ -180,6 +184,8 @@ class ProductResource extends Resource
                     ->formatStateUsing(fn (string $state) => Product::APPROVAL[$state] ?? $state)
                     ->color(fn (string $state) => ProductParts::approvalColor($state)),
                 TextColumn::make('base_price')->label('বেস দাম')->money('BDT')->sortable(),
+                TextColumn::make('purchase_price')->label('ক্রয়মূল্য')->money('BDT')->sortable()->placeholder('—')
+                    ->visible(fn () => auth()->user()?->hasPermission('reports.view'))->toggleable(),
                 TextColumn::make('moq')->label('MOQ')->sortable(),
                 TextColumn::make('stock_qty')->label('স্টক')->sortable()
                     ->color(fn (Product $r) => $r->track_stock && $r->stock_qty <= 0 ? 'danger' : null),
