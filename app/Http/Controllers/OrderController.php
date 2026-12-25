@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -26,14 +29,27 @@ class OrderController extends Controller
         return view('orders.show', ['order' => $order->load(['items', 'payments'])]);
     }
 
-    public function invoice(Request $request, Order $order): View
+    /**
+     * Public to anyone holding the order's share key. Without a valid key, staff and the order's own
+     * customer are sent to the shareable link, so what they copy from the address bar works for others.
+     */
+    public function invoice(Request $request, Order $order): Response|RedirectResponse
     {
-        $this->authorizeView($request, $order);
+        $key = $request->query('k');
 
-        return view('orders.invoice', [
+        if (! is_string($key) || ! hash_equals($order->invoiceKey(), $key)) {
+            if (! $request->user()) {
+                throw new AuthenticationException;
+            }
+            $this->authorizeView($request, $order);
+
+            return redirect()->to($order->invoiceUrl());
+        }
+
+        return response()->view('orders.invoice', [
             'order' => $order->load(['items', 'customer', 'payments']),
             'previousDue' => $order->isCancelled() ? 0.0 : $order->previousDue(),
-        ]);
+        ])->withHeaders(['X-Robots-Tag' => 'noindex, nofollow', 'Referrer-Policy' => 'no-referrer']);
     }
 
     private function authorizeView(Request $request, Order $order): void

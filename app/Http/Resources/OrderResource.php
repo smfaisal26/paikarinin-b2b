@@ -36,7 +36,7 @@ class OrderResource extends JsonResource
                 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'variant_name' => $i->variant_name, 'name' => $i->product_name, 'sku' => $i->sku, 'unit' => $i->unit,
                 'quantity' => $i->quantity, 'unit_price' => (float) $i->unit_price, 'line_total' => (float) $i->line_total,
             ])),
-            'invoice_url' => route('orders.invoice', $this->resource),
+            'invoice_url' => $this->resource->invoiceUrl(),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

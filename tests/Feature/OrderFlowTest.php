@@ -31,7 +31,7 @@ class OrderFlowTest extends TestCase
         $this->assertEquals(300, $order->subtotal);
         $this->assertSame([], session('cart', []));
         $this->get(route('orders.show', $order))->assertOk()->assertSee($order->order_number);
-        $this->get(route('orders.invoice', $order))->assertOk()->assertSee('ইনভয়েস')->assertSee($product->name);
+        $this->get($order->invoiceUrl())->assertOk()->assertSee('ইনভয়েস')->assertSee($product->name);
         $this->get('/my-orders')->assertOk()->assertSee($order->order_number);
 
         // Another customer can't see it

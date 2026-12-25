@@ -125,6 +125,18 @@ class Order extends Model
             ->where('id', '<', $this->id)->sum('due_amount'), 2);
     }
 
+    /** Unguessable key that opens this order's invoice without login (order numbers are sequential). */
+    public function invoiceKey(): string
+    {
+        return substr(hash_hmac('sha256', 'invoice|'.$this->id.'|'.$this->order_number, (string) config('app.key')), 0, 24);
+    }
+
+    /** Invoice link that can be shared: whoever has it sees this invoice, no login needed. */
+    public function invoiceUrl(): string
+    {
+        return route('orders.invoice', ['order' => $this, 'k' => $this->invoiceKey()]);
+    }
+
     /** Recalculate paid/due/payment status from the payments table. */
     public function refreshPaymentTotals(): void
     {

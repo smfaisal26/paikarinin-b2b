@@ -66,6 +66,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
 });
 
+// No login needed when the link carries the order's key (?k=...), see Order::invoiceUrl().
+Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->middleware('throttle:60,1')->name('orders.invoice');
+
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
@@ -75,7 +78,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/email/verify-phone', [EmailVerificationController::class, 'changePhone'])->middleware('throttle:6,1')->name('verification.phone');
 
     Route::get('/products/{product}/images', [StorefrontController::class, 'images'])->middleware('throttle:30,1')->name('products.images');
-    Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
     Route::get('/admin-tools/pickup-list', PickupListController::class)->name('admin.pickup-list');
 
     Route::middleware('verified')->group(function () {
