@@ -24,11 +24,15 @@
         .badge.paid { background: #dcfce7; color: #15803d; }
         .actions { text-align: center; margin: 16px; }
         .actions button { font: inherit; padding: 10px 24px; border: 0; border-radius: 8px; background: #059669; color: #fff; cursor: pointer; }
+        .actions .copy { background: #fff; color: #047857; box-shadow: inset 0 0 0 1px #059669; }
         @media print { body { background: #fff; } .page { margin: 0; padding: 0; } .actions { display: none; } }
     </style>
 </head>
 <body>
-    <div class="actions"><button onclick="window.print()">🖨️ প্রিন্ট / PDF সেভ</button></div>
+    <div class="actions">
+        <button onclick="window.print()">🖨️ প্রিন্ট / PDF সেভ</button>
+        <button type="button" class="copy" data-url="{{ $order->invoiceUrl() }}" onclick="navigator.clipboard.writeText(this.dataset.url).then(() => { this.textContent = '✅ লিংক কপি হয়েছে' })">🔗 লিংক কপি</button>
+    </div>
     <div class="page">
         <div class="row">
             <div>

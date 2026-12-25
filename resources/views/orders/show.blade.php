@@ -7,7 +7,7 @@
         <div class="flex items-center gap-2">
             <x-status-badge :status="$order->status" />
             <x-status-badge :status="$order->payment_status" />
-            <a href="{{ route('orders.invoice', $order) }}" target="_blank" class="btn-outline py-2">🧾 ইনভয়েস</a>
+            <a href="{{ $order->invoiceUrl() }}" target="_blank" class="btn-outline py-2">🧾 ইনভয়েস</a>
         </div>
     </div>
     <div class="grid gap-6 lg:grid-cols-3">

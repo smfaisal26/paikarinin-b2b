@@ -168,7 +168,7 @@ class ReturnsReferralEditTest extends TestCase
     {
         $customer = User::factory()->create();
         $order = $this->order($customer, 100, 2);
-        $this->actingAs($customer)->get(route('orders.invoice', $order))->assertOk()->assertSee('ওজনের উপর');
+        $this->actingAs($customer)->get($order->invoiceUrl())->assertOk()->assertSee('ওজনের উপর');
         $this->actingAs($customer)->getJson('/api/v1/wallet')->assertOk()->assertJsonPath('data.referral_percent', 0.5);
     }
 }

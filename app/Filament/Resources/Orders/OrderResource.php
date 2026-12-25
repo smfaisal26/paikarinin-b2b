@@ -274,7 +274,7 @@ class OrderResource extends Resource
             ->recordActions([
                 ViewAction::make(),
                 Action::make('invoice')->label('ইনভয়েস')->icon(Heroicon::OutlinedPrinter)
-                    ->url(fn (Order $r) => route('orders.invoice', $r))->openUrlInNewTab(),
+                    ->url(fn (Order $r) => $r->invoiceUrl())->openUrlInNewTab(),
                 static::deleteOrderAction(),
             ])
             ->toolbarActions([

@@ -44,12 +44,12 @@ class InvoicePreviousDueTest extends TestCase
         $second = $this->order($c, 500);
 
         $this->assertSame(700.0, $second->previousDue());
-        $this->get(route('orders.invoice', $second))->assertOk()
+        $this->get($second->invoiceUrl())->assertOk()
             ->assertSeeInOrder(['এই ইনভয়েসের বাকি', '৳500.00', 'আগের বাকি', '৳700.00', 'মোট বাকি', '৳1,200.00']);
         // The older invoice does not pick up the newer order's due.
-        $this->get(route('orders.invoice', $first))->assertOk()->assertDontSee('আগের বাকি');
+        $this->get($first->invoiceUrl())->assertOk()->assertDontSee('আগের বাকি');
         // The customer sees the same on their own invoice.
-        $this->actingAs($c)->get(route('orders.invoice', $second))->assertOk()->assertSee('৳1,200.00');
+        $this->actingAs($c)->get($second->invoiceUrl())->assertOk()->assertSee('৳1,200.00');
     }
 
     public function test_paid_cancelled_and_deleted_orders_are_not_previous_due(): void
@@ -66,7 +66,7 @@ class InvoicePreviousDueTest extends TestCase
         $this->orders->delete($deleted, 'test');
 
         $this->assertSame(0.0, $new->previousDue());
-        $this->get(route('orders.invoice', $new))->assertOk()->assertDontSee('আগের বাকি')->assertSee('৳500.00');
+        $this->get($new->invoiceUrl())->assertOk()->assertDontSee('আগের বাকি')->assertSee('৳500.00');
     }
 
     public function test_cancelled_invoice_does_not_show_previous_due(): void
@@ -76,6 +76,6 @@ class InvoicePreviousDueTest extends TestCase
         $new = $this->order($c, 500);
         $this->orders->changeStatus($new, OrderStatus::Cancelled);
 
-        $this->get(route('orders.invoice', $new->fresh()))->assertOk()->assertDontSee('আগের বাকি');
+        $this->get($new->fresh()->invoiceUrl())->assertOk()->assertDontSee('আগের বাকি');
     }
 }
