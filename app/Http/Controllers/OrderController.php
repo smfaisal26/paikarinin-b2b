@@ -30,7 +30,10 @@ class OrderController extends Controller
     {
         $this->authorizeView($request, $order);
 
-        return view('orders.invoice', ['order' => $order->load(['items', 'customer', 'payments'])]);
+        return view('orders.invoice', [
+            'order' => $order->load(['items', 'customer', 'payments']),
+            'previousDue' => $order->isCancelled() ? 0.0 : $order->previousDue(),
+        ]);
     }
 
     private function authorizeView(Request $request, Order $order): void

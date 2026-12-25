@@ -115,6 +115,16 @@ class Order extends Model
         return $this->status->isClosedWithoutSale();
     }
 
+    /**
+     * What the customer still owes on orders placed before this one (cancelled/returned ones owe nothing).
+     * Always current: once an older order is paid, its amount drops off this invoice too.
+     */
+    public function previousDue(): float
+    {
+        return round((float) static::open()->where('customer_id', $this->customer_id)
+            ->where('id', '<', $this->id)->sum('due_amount'), 2);
+    }
+
     /** Recalculate paid/due/payment status from the payments table. */
     public function refreshPaymentTotals(): void
     {

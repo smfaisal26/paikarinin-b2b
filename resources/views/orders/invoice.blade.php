@@ -71,7 +71,11 @@
             <div class="grand"><span>সর্বমোট</span><span>৳{{ number_format($order->total, 2) }}</span></div>
             @if(! empty($settings['invoice_shipping_note']))<div style="font-size:11px;color:#b45309"><span>* {{ $settings['invoice_shipping_note'] }}</span></div>@endif
             <div><span>পরিশোধিত</span><span>৳{{ number_format($order->paid_amount, 2) }}</span></div>
-            <div style="font-weight:600;color:#b91c1c"><span>বাকি</span><span>৳{{ number_format($order->due_amount, 2) }}</span></div>
+            <div style="font-weight:600;color:#b91c1c"><span>{{ $previousDue > 0 ? 'এই ইনভয়েসের বাকি' : 'বাকি' }}</span><span>৳{{ number_format($order->due_amount, 2) }}</span></div>
+            @if($previousDue > 0)
+                <div style="font-weight:600;color:#b91c1c"><span>আগের বাকি</span><span>৳{{ number_format($previousDue, 2) }}</span></div>
+                <div class="grand" style="color:#b91c1c"><span>মোট বাকি</span><span>৳{{ number_format($order->due_amount + $previousDue, 2) }}</span></div>
+            @endif
         </div>
 
         <p class="muted" style="margin-top:12px">পেমেন্ট পদ্ধতি: {{ $order->payment_method->label() }}</p>
