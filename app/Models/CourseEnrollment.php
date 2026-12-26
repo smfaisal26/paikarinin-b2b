@@ -23,7 +23,7 @@ class CourseEnrollment extends Model
     protected function casts(): array
     {
         return [
-            'fee' => 'decimal:2', 'status' => EnrollmentStatus::class, 'approved_at' => 'datetime', 'expires_at' => 'datetime',
+            'user_id' => 'integer', 'course_id' => 'integer', 'fee' => 'decimal:2', 'status' => EnrollmentStatus::class, 'approved_at' => 'datetime', 'expires_at' => 'datetime',
             'unlocked_day' => 'integer', 'completed_at' => 'datetime', 'certificate_issued_at' => 'datetime',
         ];
     }

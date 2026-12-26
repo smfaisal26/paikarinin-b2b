@@ -24,8 +24,11 @@ use App\Services\OrderService;
 use App\Services\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use PDO;
 use Tests\TestCase;
 
 class CourseSystemTest extends TestCase
@@ -280,5 +283,29 @@ class CourseSystemTest extends TestCase
         $this->actingAs($student)->getJson("/api/v1/my-courses/{$e->id}/days/{$course->days->first()->id}")->assertOk()->assertJsonPath('data.lessons.0.youtube_id', 'dQw4w9WgXcQ');
         $this->actingAs($student)->getJson("/api/v1/my-courses/{$e->id}/days/{$course->days->last()->id}")->assertUnprocessable();
         $this->actingAs($student->fresh())->getJson('/api/v1/partner')->assertOk()->assertJsonPath('data.is_partner', true);
+    }
+
+    /** The live host's MySQL driver returns numbers as strings; class pages must still open. */
+    public function test_class_pages_open_when_database_returns_ids_as_strings(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('course-files/a.pdf', 'x');
+        $pdo = DB::connection()->getPdo();
+        $pdo->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, true);
+        try {
+            $course = $this->course();
+            $student = User::factory()->create();
+            $e = $this->enrollActive($student, $course);
+            $day = $course->days->first();
+            $file = $course->files()->create(['course_day_id' => $day->id, 'title' => 'Note', 'path' => 'course-files/a.pdf']);
+
+            $this->actingAs($student)->get(route('learn.course', $e))->assertOk();
+            $this->get(route('learn.day', [$e, $day]))->assertOk();
+            $this->get(route('learn.file', [$e, $file]))->assertOk();
+            $this->postJson(route('learn.progress', [$e, $day->lessons->first()]), ['seconds' => [1, 2], 'duration' => 100])->assertOk();
+            $this->actingAs(User::factory()->create())->get(route('learn.course', $e))->assertNotFound();
+        } finally {
+            $pdo->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, false); // the in-memory connection is shared by all tests
+        }
     }
 }

@@ -18,7 +18,7 @@ class CourseDay extends Model
 
     protected function casts(): array
     {
-        return ['day_number' => 'integer', 'quiz_required' => 'boolean', 'quiz_pass_percent' => 'integer'];
+        return ['course_id' => 'integer', 'day_number' => 'integer', 'quiz_required' => 'boolean', 'quiz_pass_percent' => 'integer'];
     }
 
     public function course(): BelongsTo

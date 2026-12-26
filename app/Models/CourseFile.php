@@ -10,6 +10,11 @@ class CourseFile extends Model
 {
     protected $fillable = ['course_id', 'course_day_id', 'title', 'path'];
 
+    protected function casts(): array
+    {
+        return ['course_id' => 'integer', 'course_day_id' => 'integer'];
+    }
+
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
