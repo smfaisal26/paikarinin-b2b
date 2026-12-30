@@ -21,8 +21,13 @@ class Category extends Model
         return ['is_active' => 'boolean', 'show_on_home' => 'boolean'];
     }
 
+    /** The "নতুন পণ্য" row in the admin list: a switch for a home page section, not a real category. */
+    public const LATEST = 'latest';
+
     protected static function booted(): void
     {
+        static::addGlobalScope('real', fn (Builder $q) => $q->whereNull('categories.kind'));
+
         static::saving(function (self $m) {
             if (blank($m->slug)) {
                 $base = Str::slug($m->name) ?: 'item';
@@ -49,6 +54,16 @@ class Category extends Model
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function isLatestRow(): bool
+    {
+        return $this->kind === self::LATEST;
+    }
+
+    public static function latestShownOnHome(): bool
+    {
+        return static::withoutGlobalScope('real')->where('kind', self::LATEST)->where('show_on_home', true)->exists();
     }
 
     /** Categories with their own product section on the shop's home page. */
