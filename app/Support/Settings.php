@@ -24,6 +24,7 @@ class Settings
         'site_email' => '',
         'site_address' => '',
         'currency_symbol' => '৳',
+        'home_categories_enabled' => true,
         'points_enabled' => true,
         'allow_backorder' => true,
         'points_per_amount' => 100,

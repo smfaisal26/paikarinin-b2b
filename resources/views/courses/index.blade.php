@@ -23,7 +23,7 @@
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach($courses as $course)
                 <a href="{{ route('courses.show', $course) }}" class="card flex flex-col overflow-hidden transition hover:shadow-md">
-                    <div class="aspect-video bg-gray-100">
+                    <div class="aspect-video overflow-hidden bg-gray-100">
                         @if($course->imageUrl())
                             <img src="{{ $course->imageUrl() }}" alt="{{ $course->title }}" class="h-full w-full object-cover" loading="lazy">
                         @else

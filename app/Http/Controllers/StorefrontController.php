@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\PricingService;
+use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +17,8 @@ class StorefrontController extends Controller
     public function home(): View
     {
         return view('store.home', [
-            'categories' => Category::active()->whereNull('parent_id')->orderBy('sort_order')->get(),
+            'categories' => Settings::get('home_categories_enabled')
+                ? Category::forHome()->with('photoProduct')->get() : collect(),
             'featured' => Product::active()->where('is_featured', true)->with(['groupPrices', 'priceTiers'])->latest('id')->take(8)->get(),
             'latest' => Product::active()->with(['groupPrices', 'priceTiers'])->latest('id')->take(8)->get(),
         ]);

@@ -66,6 +66,10 @@ class ManageSettings extends Page
                 TagsInput::make('product_units')->label('পণ্যের একক')->columnSpanFull()->required()
                     ->helperText('নতুন একক লিখে Enter চাপুন। পণ্য যোগ করার সময় এখান থেকে বেছে নেওয়া যাবে।'),
             ]),
+            Section::make('হোম পেইজ')->schema([
+                Toggle::make('home_categories_enabled')->label('হোম পেইজে ক্যাটাগরি দেখাবে')
+                    ->helperText('বন্ধ করলে হোম পেইজ থেকে পুরো ক্যাটাগরি অংশ সরে যাবে। শুধু একটা-দুইটা ক্যাটাগরি লুকাতে চাইলে ক্যাটালগ › ক্যাটাগরি তালিকায় "হোম পেইজে" সুইচ ব্যবহার করুন।'),
+            ]),
             Section::make('অ্যাকাউন্ট ভেরিফিকেশন ও SMS')->columns(2)
                 ->description('নতুন কাস্টমার কীভাবে অ্যাকাউন্ট ভেরিফাই করবে বেছে নিন। মোবাইল OTP চালু করলে নিচে আপনার SMS কোম্পানির API তথ্য বসিয়ে সেভ করুন, তারপর উপরের "SMS টেস্ট" বাটনে চেক করুন।')
                 ->schema([

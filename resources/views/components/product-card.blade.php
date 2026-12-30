@@ -1,7 +1,7 @@
 @props(['product'])
 @php($quote = app(\App\Services\PricingService::class)->quote($product, auth()->user()))
 <a href="{{ route('products.show', $product) }}" class="card group flex flex-col overflow-hidden transition hover:shadow-md">
-    <div class="aspect-square bg-gray-100">
+    <div class="aspect-square overflow-hidden bg-gray-100">
         @if($product->imageUrl())
             <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-cover">
         @else
