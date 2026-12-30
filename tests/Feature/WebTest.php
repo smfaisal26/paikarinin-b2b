@@ -20,16 +20,17 @@ class WebTest extends TestCase
         $cat = Category::factory()->create();
         $product = Product::factory()->create(['category_id' => $cat->id, 'base_price' => 777, 'is_featured' => true]);
 
-        $this->get('/')->assertOk()->assertSee($product->name)->assertDontSee('777');
+        // With decimals: a bare '777' can turn up by chance in the random CSRF token.
+        $this->get('/')->assertOk()->assertSee($product->name)->assertDontSee('777.00');
         $this->get('/products?category='.$cat->slug)->assertOk()->assertSee($product->name);
         $this->get('/products?q='.urlencode($product->sku))->assertOk()->assertSee($product->name);
-        $this->get(route('products.show', $product))->assertOk()->assertDontSee('777')->assertSee('লগইন');
+        $this->get(route('products.show', $product))->assertOk()->assertDontSee('777.00')->assertSee('লগইন');
     }
 
     public function test_verified_customer_sees_price(): void
     {
         $product = Product::factory()->create(['base_price' => 777]);
-        $this->actingAs(User::factory()->create())->get(route('products.show', $product))->assertOk()->assertSee('777');
+        $this->actingAs(User::factory()->create())->get(route('products.show', $product))->assertOk()->assertSee('777.00');
     }
 
     public function test_registration_and_email_verification_flow(): void

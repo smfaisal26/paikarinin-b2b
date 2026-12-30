@@ -1,5 +1,5 @@
 <a href="{{ route('blog.show', $post) }}" class="card group flex flex-col overflow-hidden transition hover:shadow-md">
-    <div class="blog-cover bg-gray-100">
+    <div class="blog-cover overflow-hidden bg-gray-100">
         @if($post->coverUrl())
             <img src="{{ $post->coverUrl() }}" alt="{{ $post->title }}" loading="lazy" class="h-full w-full object-cover">
         @else

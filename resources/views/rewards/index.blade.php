@@ -24,7 +24,7 @@
             @foreach($rewards as $reward)
                 @php($canClaim = $available >= $reward->points_required && $user->canViewPrices() && ! $user->isBackoffice())
                 <div class="card flex flex-col overflow-hidden">
-                    <div class="aspect-square bg-gray-100">
+                    <div class="aspect-square overflow-hidden bg-gray-100">
                         @if($reward->imageUrl())
                             <img src="{{ $reward->imageUrl() }}" alt="{{ $reward->title }}" class="h-full w-full object-cover" loading="lazy">
                         @else

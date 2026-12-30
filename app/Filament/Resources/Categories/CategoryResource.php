@@ -17,6 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -44,7 +45,10 @@ class CategoryResource extends Resource
             Select::make('parent_id')->label('প্যারেন্ট ক্যাটাগরি')->relationship('parent', 'name')->searchable()->preload(),
             TextInput::make('sort_order')->label('ক্রম')->numeric()->default(0),
             FileUpload::make('image')->label('ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('categories'),
-            Toggle::make('is_active')->label('সক্রিয়')->default(true),
+            Toggle::make('is_active')->label('সক্রিয়')->default(true)
+                ->helperText('বন্ধ করলে পুরো ওয়েবসাইট থেকে ক্যাটাগরি সরে যাবে।'),
+            Toggle::make('show_on_home')->label('হোম পেইজে সেকশন দেখাবে')->default(true)
+                ->helperText('চালু থাকলে হোম পেইজে এই ক্যাটাগরির পণ্যের আলাদা সেকশন থাকবে (পণ্য থাকলে)।'),
         ]);
     }
 
@@ -53,12 +57,13 @@ class CategoryResource extends Resource
         return $table
             ->defaultSort('sort_order')
             ->columns([
-                ImageColumn::make('image')->disk('public')->label(''),
+                ImageColumn::make('image')->disk('public')->label('')->square(),
                 TextColumn::make('name')->label('নাম')->searchable(),
                 TextColumn::make('parent.name')->label('প্যারেন্ট'),
                 TextColumn::make('products_count')->counts('products')->label('পণ্য'),
                 TextColumn::make('sort_order')->label('ক্রম')->sortable(),
                 IconColumn::make('is_active')->label('সক্রিয়')->boolean(),
+                ToggleColumn::make('show_on_home')->label('হোম পেইজে'),
             ])
             ->recordActions([EditAction::make()]);
     }

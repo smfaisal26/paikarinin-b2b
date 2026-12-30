@@ -19,17 +19,18 @@
         </section>
     @endif
 
-    @foreach(['featured' => 'বিশেষ পণ্য', 'latest' => 'নতুন পণ্য'] as $key => $heading)
-        @if($$key->isNotEmpty())
-            <section class="mt-8">
-                <div class="mb-3 flex items-center justify-between">
-                    <h2 class="text-xl font-bold">{{ $heading }}</h2>
-                    <a href="{{ route('products.index') }}" class="text-sm font-medium text-brand-700">সব দেখুন →</a>
-                </div>
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    @foreach($$key as $product)<x-product-card :product="$product" />@endforeach
-                </div>
-            </section>
-        @endif
+    @foreach($sections as $section)
+        <section class="mt-8">
+            <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-xl font-bold">{{ $section['heading'] }}</h2>
+                <a href="{{ $section['url'] }}" class="text-sm font-medium text-brand-700">সব দেখুন →</a>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                @foreach($section['products'] as $product)<x-product-card :product="$product" />@endforeach
+            </div>
+            @if($section['hasMore'])
+                <div class="mt-4 text-center"><a href="{{ $section['url'] }}" class="btn-outline">আরও দেখুন →</a></div>
+            @endif
+        </section>
     @endforeach
 </x-app-layout>
