@@ -52,6 +52,19 @@ class HomeCategoriesTest extends TestCase
         $this->get('/products?category='.$fashion->slug)->assertOk()->assertSee('ফ্যাশন');
     }
 
+    public function test_new_products_section_is_switched_from_the_category_list(): void
+    {
+        $food = Category::factory()->create(['name' => 'ফুড']);
+        Product::factory()->create(['category_id' => $food->id]);
+
+        Livewire::actingAs(User::factory()->admin()->create());
+        Livewire::test(ListCategories::class)->callAction('toggleLatest')->assertNotified();
+        $this->assertSame(['ফুড'], $this->headings());
+
+        Livewire::test(ListCategories::class)->callAction('toggleLatest');
+        $this->assertSame(['নতুন পণ্য', 'ফুড'], $this->headings());
+    }
+
     public function test_each_section_shows_eight_products_and_see_more_opens_the_rest(): void
     {
         $big = Category::factory()->create(['sort_order' => 1]);

@@ -22,8 +22,11 @@ class StorefrontController extends Controller
     {
         $sections = collect([
             $this->homeSection('বিশেষ পণ্য', Product::active()->where('is_featured', true), ['featured' => 1]),
-            $this->homeSection('নতুন পণ্য', Product::active()),
         ]);
+
+        if (Settings::get('home_latest_enabled')) {
+            $sections->push($this->homeSection('নতুন পণ্য', Product::active()));
+        }
 
         if (Settings::get('home_categories_enabled')) {
             foreach (Category::forHome()->get() as $category) {
