@@ -16,53 +16,56 @@ class HomeCategoriesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function homeNames(): array
+    private function headings(): array
     {
-        return $this->get('/')->assertOk()->viewData('categories')->pluck('name')->all();
+        return $this->get('/')->assertOk()->viewData('sections')->pluck('heading')->values()->all();
     }
 
-    public function test_admin_can_switch_the_whole_section_off_and_on(): void
+    public function test_admin_can_switch_category_sections_off_and_on(): void
     {
-        Category::factory()->create(['name' => 'ফুড']);
-        $this->get('/')->assertSee('class="home-cats"', false)->assertSee('ফুড');
+        $food = Category::factory()->create(['name' => 'ফুড']);
+        Category::factory()->create(['name' => 'খালি ক্যাটাগরি']);
+        Product::factory()->create(['category_id' => $food->id]);
+        $this->assertSame(['নতুন পণ্য', 'ফুড'], $this->headings());
 
         Livewire::actingAs(User::factory()->admin()->create());
         Livewire::test(ManageSettings::class)->fillForm(['home_categories_enabled' => false])->call('save')->assertHasNoFormErrors();
-        $this->assertFalse(Settings::get('home_categories_enabled'));
-        $this->get('/')->assertOk()->assertDontSee('class="home-cats"', false)->assertDontSee('ফুড');
+        $this->assertSame(['নতুন পণ্য'], $this->headings());
+        $this->get('/')->assertSee('ফুড')->assertSee('খালি ক্যাটাগরি'); // the name list under the banner stays
 
         Settings::set('home_categories_enabled', true);
-        $this->get('/')->assertSee('ফুড');
+        $this->assertSame(['নতুন পণ্য', 'ফুড'], $this->headings());
     }
 
-    public function test_one_category_can_be_hidden_from_home_only(): void
+    public function test_one_category_section_can_be_hidden(): void
     {
         $food = Category::factory()->create(['name' => 'ফুড', 'sort_order' => 1]);
         $fashion = Category::factory()->create(['name' => 'ফ্যাশন', 'sort_order' => 2]);
-        Category::factory()->create(['name' => 'সাব', 'parent_id' => $food->id]);
-        $this->assertSame(['ফুড', 'ফ্যাশন'], $this->homeNames());
+        Product::factory()->create(['category_id' => $food->id]);
+        Product::factory()->create(['category_id' => $fashion->id]);
+        $this->assertSame(['নতুন পণ্য', 'ফুড', 'ফ্যাশন'], $this->headings());
 
         Livewire::actingAs(User::factory()->admin()->create());
         Livewire::test(ListCategories::class)->call('updateTableColumnState', 'show_on_home', (string) $fashion->id, false);
 
-        $this->assertSame(['ফুড'], $this->homeNames());
+        $this->assertSame(['নতুন পণ্য', 'ফুড'], $this->headings());
         $this->get('/products?category='.$fashion->slug)->assertOk()->assertSee('ফ্যাশন');
     }
 
-    public function test_tile_uses_own_picture_then_newest_visible_product_photo(): void
+    public function test_each_section_shows_eight_products_and_see_more_opens_the_rest(): void
     {
-        $own = Category::factory()->create(['image' => 'categories/own.jpg', 'sort_order' => 1]);
-        $auto = Category::factory()->create(['sort_order' => 2]);
-        $none = Category::factory()->create(['sort_order' => 3]);
-        Product::factory()->create(['category_id' => $own->id, 'image' => 'products/x.jpg']);
-        Product::factory()->create(['category_id' => $auto->id, 'image' => 'products/old.jpg']);
-        Product::factory()->create(['category_id' => $auto->id, 'image' => 'products/new.jpg']);
-        Product::factory()->create(['category_id' => $auto->id, 'image' => null]);
-        Product::factory()->create(['category_id' => $auto->id, 'image' => 'products/hidden.jpg', 'is_active' => false]);
+        $big = Category::factory()->create(['sort_order' => 1]);
+        $small = Category::factory()->create(['sort_order' => 2]);
+        Product::factory()->count(9)->create(['category_id' => $big->id, 'is_featured' => true]);
+        Product::factory()->count(8)->create(['category_id' => $small->id]);
+        Product::factory()->create(['category_id' => $small->id, 'is_active' => false]);
 
-        $cats = $this->get('/')->assertOk()->viewData('categories')->keyBy('id');
-        $this->assertStringEndsWith('categories/own.jpg', $cats[$own->id]->imageUrl());
-        $this->assertStringEndsWith('products/new.jpg', $cats[$auto->id]->imageUrl());
-        $this->assertNull($cats[$none->id]->imageUrl());
+        $sections = $this->get('/')->assertOk()->assertSee('আরও দেখুন')->viewData('sections')->values();
+        $this->assertSame([8, 8, 8, 8], $sections->map(fn ($s) => $s['products']->count())->all());
+        $this->assertSame([true, true, true, false], $sections->pluck('hasMore')->all());
+
+        $this->assertSame(9, $this->get($sections[0]['url'])->assertOk()->assertSee('বিশেষ পণ্য')->viewData('products')->total());
+        $this->assertSame(17, $this->get($sections[1]['url'])->viewData('products')->total());
+        $this->assertSame(9, $this->get($sections[2]['url'])->viewData('products')->total());
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Services\PricingService;
 use App\Support\Settings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,14 +15,39 @@ use Illuminate\View\View;
 
 class StorefrontController extends Controller
 {
+    /** Products shown per home page section; the rest are behind "see more". */
+    private const HOME_SECTION_SIZE = 8;
+
     public function home(): View
     {
-        return view('store.home', [
-            'categories' => Settings::get('home_categories_enabled')
-                ? Category::forHome()->with('photoProduct')->get() : collect(),
-            'featured' => Product::active()->where('is_featured', true)->with(['groupPrices', 'priceTiers'])->latest('id')->take(8)->get(),
-            'latest' => Product::active()->with(['groupPrices', 'priceTiers'])->latest('id')->take(8)->get(),
+        $sections = collect([
+            $this->homeSection('বিশেষ পণ্য', Product::active()->where('is_featured', true), ['featured' => 1]),
+            $this->homeSection('নতুন পণ্য', Product::active()),
         ]);
+
+        if (Settings::get('home_categories_enabled')) {
+            foreach (Category::forHome()->get() as $category) {
+                $sections->push($this->homeSection($category->name, Product::active()->where('category_id', $category->id), ['category' => $category->slug]));
+            }
+        }
+
+        return view('store.home', [
+            'categories' => Category::active()->whereNull('parent_id')->orderBy('sort_order')->get(),
+            'sections' => $sections->filter(fn (array $section) => $section['products']->isNotEmpty()),
+        ]);
+    }
+
+    private function homeSection(string $heading, Builder $products, array $filter = []): array
+    {
+        // One extra row tells us whether there is more to see, without a count query.
+        $rows = $products->with(['groupPrices', 'priceTiers'])->latest('id')->take(self::HOME_SECTION_SIZE + 1)->get();
+
+        return [
+            'heading' => $heading,
+            'products' => $rows->take(self::HOME_SECTION_SIZE),
+            'hasMore' => $rows->count() > self::HOME_SECTION_SIZE,
+            'url' => route('products.index', $filter),
+        ];
     }
 
     public function products(Request $request): View
@@ -34,6 +60,7 @@ class StorefrontController extends Controller
             ->with(['groupPrices', 'priceTiers'])
             ->search($request->string('q')->toString())
             ->when($category, fn ($q) => $q->where('category_id', $category->id))
+            ->when($request->boolean('featured'), fn ($q) => $q->where('is_featured', true))
             ->latest('id')
             ->paginate(24)
             ->withQueryString();

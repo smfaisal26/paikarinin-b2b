@@ -13,7 +13,7 @@
 
         <div class="flex-1">
             <div class="mb-4 flex items-baseline justify-between">
-                <h1 class="text-2xl font-bold">{{ $category?->name ?? 'সব পণ্য' }}</h1>
+                <h1 class="text-2xl font-bold">{{ $category?->name ?? (request()->boolean('featured') ? 'বিশেষ পণ্য' : 'সব পণ্য') }}</h1>
                 <span class="text-sm text-gray-500">{{ $products->total() }}টি পণ্য</span>
             </div>
             @if(request('q'))<p class="mb-4 text-gray-600">"{{ request('q') }}" এর ফলাফল</p>@endif

@@ -44,12 +44,11 @@ class CategoryResource extends Resource
             TextInput::make('slug')->label('Slug (খালি রাখলে অটো)')->unique(ignoreRecord: true)->maxLength(255),
             Select::make('parent_id')->label('প্যারেন্ট ক্যাটাগরি')->relationship('parent', 'name')->searchable()->preload(),
             TextInput::make('sort_order')->label('ক্রম')->numeric()->default(0),
-            FileUpload::make('image')->label('ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('categories')
-                ->helperText('যেকোনো সাইজের ছবি দিন, ওয়েবসাইটে সব একই সাইজে (চারকোনা) দেখাবে। খালি রাখলে ক্যাটাগরির নতুন পণ্যের ছবি দেখাবে।'),
+            FileUpload::make('image')->label('ছবি')->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('categories'),
             Toggle::make('is_active')->label('সক্রিয়')->default(true)
                 ->helperText('বন্ধ করলে পুরো ওয়েবসাইট থেকে ক্যাটাগরি সরে যাবে।'),
-            Toggle::make('show_on_home')->label('হোম পেইজে দেখাবে')->default(true)
-                ->helperText('বন্ধ করলে শুধু হোম পেইজে দেখাবে না। সাব-ক্যাটাগরি হোম পেইজে আসে না।'),
+            Toggle::make('show_on_home')->label('হোম পেইজে সেকশন দেখাবে')->default(true)
+                ->helperText('চালু থাকলে হোম পেইজে এই ক্যাটাগরির পণ্যের আলাদা সেকশন থাকবে (পণ্য থাকলে)।'),
         ]);
     }
 
