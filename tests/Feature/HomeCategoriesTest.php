@@ -52,17 +52,34 @@ class HomeCategoriesTest extends TestCase
         $this->get('/products?category='.$fashion->slug)->assertOk()->assertSee('ফ্যাশন');
     }
 
-    public function test_new_products_section_is_switched_from_the_category_list(): void
+    public function test_new_products_is_a_row_in_the_category_list_with_a_home_switch(): void
+    {
+        $food = Category::factory()->create(['name' => 'ফুড']);
+        Product::factory()->create(['category_id' => $food->id]);
+        $row = Category::withoutGlobalScope('real')->where('kind', Category::LATEST)->sole();
+
+        $admin = User::factory()->admin()->create();
+        Livewire::actingAs($admin);
+        Livewire::test(ListCategories::class)->assertCanSeeTableRecords([$row, $food], inOrder: true)
+            ->assertTableActionHidden('edit', $row)->assertTableActionVisible('edit', $food)
+            ->call('updateTableColumnState', 'show_on_home', (string) $row->id, false);
+        $this->assertSame(['ফুড'], $this->headings());
+
+        Livewire::test(ListCategories::class)->call('updateTableColumnState', 'show_on_home', (string) $row->id, true);
+        $this->assertSame(['নতুন পণ্য', 'ফুড'], $this->headings());
+        $this->actingAs($admin)->get("/admin/categories/{$row->id}/edit")->assertForbidden();
+    }
+
+    public function test_new_products_row_never_acts_as_a_real_category(): void
     {
         $food = Category::factory()->create(['name' => 'ফুড']);
         Product::factory()->create(['category_id' => $food->id]);
 
-        Livewire::actingAs(User::factory()->admin()->create());
-        Livewire::test(ListCategories::class)->callAction('toggleLatest')->assertNotified();
-        $this->assertSame(['ফুড'], $this->headings());
-
-        Livewire::test(ListCategories::class)->callAction('toggleLatest');
-        $this->assertSame(['নতুন পণ্য', 'ফুড'], $this->headings());
+        $this->assertSame(['ফুড'], Category::pluck('name')->all());
+        $this->assertSame(['ফুড'], $this->get('/')->viewData('categories')->pluck('name')->all());
+        $this->assertSame(['ফুড'], collect($this->getJson('/api/v1/categories')->assertOk()->json('data'))->pluck('name')->all());
+        $this->get('/products?category=new-products-section')->assertNotFound();
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('new-products-section');
     }
 
     public function test_each_section_shows_eight_products_and_see_more_opens_the_rest(): void

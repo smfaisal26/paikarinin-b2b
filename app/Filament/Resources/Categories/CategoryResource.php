@@ -19,6 +19,8 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class CategoryResource extends Resource
@@ -36,6 +38,17 @@ class CategoryResource extends Resource
     protected static ?string $pluralModelLabel = 'ক্যাটাগরি';
 
     protected static ?int $navigationSort = 2;
+
+    /** The list also carries the fixed "নতুন পণ্য" row, which only has a home page switch. */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->withoutGlobalScope('real');
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return ! $record->isLatestRow() && parent::canEdit($record);
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -55,14 +68,17 @@ class CategoryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('sort_order')
+            ->defaultSort(fn (Builder $query) => $query->orderByRaw('kind is null')->orderBy('sort_order')->orderBy('id'))
             ->columns([
                 ImageColumn::make('image')->disk('public')->label('')->square(),
-                TextColumn::make('name')->label('নাম')->searchable(),
+                TextColumn::make('name')->label('নাম')->searchable()
+                    ->description(fn (Category $record) => $record->isLatestRow() ? 'সব ক্যাটাগরির নতুন পণ্য, অটো' : null),
                 TextColumn::make('parent.name')->label('প্যারেন্ট'),
-                TextColumn::make('products_count')->counts('products')->label('পণ্য'),
+                TextColumn::make('products_count')->counts('products')->label('পণ্য')
+                    ->formatStateUsing(fn ($state, Category $record) => $record->isLatestRow() ? 'সব' : $state),
                 TextColumn::make('sort_order')->label('ক্রম')->sortable(),
-                IconColumn::make('is_active')->label('সক্রিয়')->boolean(),
+                IconColumn::make('is_active')->label('সক্রিয়')->boolean()
+                    ->state(fn (Category $record) => $record->isLatestRow() || $record->is_active),
                 ToggleColumn::make('show_on_home')->label('হোম পেইজে'),
             ])
             ->recordActions([EditAction::make()]);
