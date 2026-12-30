@@ -58,7 +58,7 @@ class CategoryResource extends Resource
         return $table
             ->defaultSort('sort_order')
             ->columns([
-                ImageColumn::make('image')->disk('public')->label(''),
+                ImageColumn::make('image')->disk('public')->label('')->square(),
                 TextColumn::make('name')->label('নাম')->searchable(),
                 TextColumn::make('parent.name')->label('প্যারেন্ট'),
                 TextColumn::make('products_count')->counts('products')->label('পণ্য'),
