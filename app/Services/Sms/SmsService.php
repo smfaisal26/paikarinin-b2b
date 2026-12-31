@@ -57,7 +57,9 @@ class SmsService
         $body = mb_substr((string) $response->body(), 0, 500);
         Log::info('SMS gateway reply', ['status' => $response->status(), 'body' => $body]);
         $expect = trim((string) Settings::get('sms_success_text'));
-        if ($response->failed() || ($expect !== '' && ! str_contains($body, $expect))) {
+        // Some gateways answer HTTP 200 with {"error_message": "..."} when they refuse an SMS.
+        $refused = filled($response->json('error_message'));
+        if ($response->failed() || $refused || ($expect !== '' && ! str_contains($body, $expect))) {
             Log::warning('SMS gateway rejected', ['status' => $response->status(), 'body' => $body]);
             throw new RuntimeException('SMS পাঠানো যায়নি। গেটওয়ের উত্তর: '.$body);
         }
