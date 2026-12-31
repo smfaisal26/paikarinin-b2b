@@ -3,12 +3,14 @@
 namespace App\Filament\Resources\SeminarGuests;
 
 use App\Filament\Concerns\ManagesCourses;
+use App\Models\Seminar;
 use App\Models\SeminarGuest;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -46,8 +48,28 @@ class SeminarGuestResource extends Resource
                     ->url(fn (SeminarGuest $record) => $record->whatsappUrl(), shouldOpenInNewTab: true),
                 TextColumn::make('address')->label('ঠিকানা')->searchable()->wrap(),
                 TextColumn::make('occupation')->label('পেশা')->searchable(),
+                TextColumn::make('attendances_max_joined_at')->label('শেষ জয়েন')->max('attendances', 'joined_at')
+                    ->dateTime('d M Y, h:i A')->placeholder('জয়েন করেনি')->sortable(),
             ])
             ->filters([
+                Filter::make('attendance')->label('সেমিনারে জয়েন')
+                    ->schema([
+                        Select::make('seminar_id')->label('সেমিনার')
+                            ->options(fn () => Seminar::orderByDesc('starts_at')->get()
+                                ->mapWithKeys(fn (Seminar $s) => [$s->id => $s->title.' ('.$s->starts_at->format('d M Y').')'])),
+                        Select::make('status')->label('জয়েন')->options(['joined' => 'জয়েন করেছে', 'missed' => 'জয়েন করেনি']),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        $joined = fn (Builder $q) => $q->when($data['seminar_id'] ?? null, fn (Builder $q, $id) => $q->where('seminar_id', $id));
+
+                        return match ($data['status'] ?? null) {
+                            'joined' => $query->whereHas('attendances', $joined),
+                            'missed' => $query->whereDoesntHave('attendances', $joined),
+                            default => $query,
+                        };
+                    })
+                    ->indicateUsing(fn (array $data): ?string => blank($data['status'] ?? null) ? null
+                        : ($data['status'] === 'joined' ? 'জয়েন করেছে: ' : 'জয়েন করেনি: ').(Seminar::find($data['seminar_id'] ?? null)?->title ?? 'সব সেমিনার')),
                 Filter::make('created_at')->label('তারিখ')
                     ->schema([
                         DatePicker::make('from')->label('এই তারিখ থেকে'),

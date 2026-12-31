@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Someone who filled in the public seminar registration form. One row per mobile number. */
 class SeminarGuest extends Model
@@ -15,6 +16,11 @@ class SeminarGuest extends Model
         $phone = str_replace(['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'], range(0, 9), $phone);
 
         return preg_replace('/^(\+?88)(?=01)/', '', preg_replace('/[\s\-()]+/u', '', $phone));
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(SeminarAttendance::class);
     }
 
     public function whatsappUrl(): string
