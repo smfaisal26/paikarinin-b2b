@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\SeminarAttendances\Pages\ListSeminarAttendances;
 use App\Filament\Resources\SeminarGuests\Pages\ListSeminarGuests;
 use App\Filament\Resources\Seminars\Pages\ManageSeminars;
 use App\Models\Seminar;
@@ -104,5 +105,31 @@ class SeminarGuestTest extends TestCase
             ->callAction('export')->assertFileDownloaded()
             ->filterTable('attendance', ['seminar_id' => $seminar->id, 'status' => 'missed'])
             ->assertCanSeeTableRecords([$missed])->assertCanNotSeeTableRecords([$joined]);
+    }
+
+    public function test_attendance_is_listed_under_each_seminar(): void
+    {
+        $guest = SeminarGuest::create($this->guest(['name' => '=রহিম']));
+        $other = SeminarGuest::create($this->guest(['name' => 'করিম', 'phone' => '01912345678']));
+        $url = 'https://meet.google.com/abc-defg-hij';
+        $first = Seminar::create(['title' => 'প্রথম ক্লাস', 'starts_at' => now()->subWeek(), 'meet_url' => $url]);
+        $second = Seminar::create(['title' => 'দ্বিতীয় ক্লাস', 'starts_at' => now(), 'meet_url' => $url]);
+        $inFirst = $first->attendances()->create(['seminar_guest_id' => $guest->id, 'joined_at' => now()->subWeek()]);
+        $inSecond = $second->attendances()->create(['seminar_guest_id' => $guest->id, 'joined_at' => now()]);
+        $otherInSecond = $second->attendances()->create(['seminar_guest_id' => $other->id, 'joined_at' => now()->addMinute()]);
+
+        Livewire::actingAs(User::factory()->admin()->create());
+        $list = Livewire::test(ListSeminarAttendances::class)
+            ->assertCanSeeTableRecords([$inSecond, $otherInSecond, $inFirst], inOrder: true)
+            ->assertSeeInOrder(['দ্বিতীয় ক্লাস', 'প্রথম ক্লাস'])
+            ->filterTable('seminar_id', $second->id)
+            ->assertCanSeeTableRecords([$inSecond, $otherInSecond])->assertCanNotSeeTableRecords([$inFirst]);
+
+        ob_start();
+        $list->instance()->exportCsv()->sendContent();
+        $lines = explode("\n", trim(ob_get_clean()));
+        $this->assertCount(3, $lines);
+        $this->assertStringContainsString("'=রহিম", $lines[1]);
+        $this->assertStringContainsString('01912345678', $lines[2]);
     }
 }

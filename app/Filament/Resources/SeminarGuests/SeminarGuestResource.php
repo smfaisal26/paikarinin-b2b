@@ -55,8 +55,7 @@ class SeminarGuestResource extends Resource
                 Filter::make('attendance')->label('সেমিনারে জয়েন')
                     ->schema([
                         Select::make('seminar_id')->label('সেমিনার')
-                            ->options(fn () => Seminar::orderByDesc('starts_at')->get()
-                                ->mapWithKeys(fn (Seminar $s) => [$s->id => $s->title.' ('.$s->starts_at->format('d M Y').')'])),
+                            ->options(fn () => Seminar::options()),
                         Select::make('status')->label('জয়েন')->options(['joined' => 'জয়েন করেছে', 'missed' => 'জয়েন করেনি']),
                     ])
                     ->query(function (Builder $query, array $data): Builder {

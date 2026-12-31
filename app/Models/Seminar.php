@@ -33,6 +33,13 @@ class Seminar extends Model
         return static::where('starts_at', '>=', now()->subHours(self::ENDS_HOURS_AFTER))->orderBy('starts_at')->first();
     }
 
+    /** @return array<int, string> Newest first, for admin filters. */
+    public static function options(): array
+    {
+        return static::orderByDesc('starts_at')->get()
+            ->mapWithKeys(fn (self $s) => [$s->id => $s->title.' ('.$s->starts_at->format('d M Y').')'])->all();
+    }
+
     public function opensAt(): Carbon
     {
         return $this->starts_at->copy()->subMinutes(self::OPENS_MINUTES_BEFORE);

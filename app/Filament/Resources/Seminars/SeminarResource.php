@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Seminars;
 
 use App\Filament\Concerns\ManagesCourses;
-use App\Filament\Resources\SeminarGuests\SeminarGuestResource;
+use App\Filament\Resources\SeminarAttendances\SeminarAttendanceResource;
 use App\Models\Seminar;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -59,7 +59,7 @@ class SeminarResource extends Resource
             ])
             ->recordActions([
                 Action::make('joined')->label('কে জয়েন করেছে')->icon(Heroicon::OutlinedUserGroup)
-                    ->url(fn (Seminar $record) => SeminarGuestResource::getUrl('index', ['filters' => ['attendance' => ['seminar_id' => $record->id, 'status' => 'joined']]])),
+                    ->url(fn (Seminar $record) => SeminarAttendanceResource::getUrl('index', ['filters' => ['seminar_id' => ['value' => $record->id]]])),
                 EditAction::make(),
                 DeleteAction::make()->modalDescription('এই সেমিনারে কে কে জয়েন করেছে সেই তথ্যও মুছে যাবে।'),
             ]);
