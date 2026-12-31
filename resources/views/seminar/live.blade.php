@@ -4,7 +4,10 @@
             <section class="ds-hero mb-5">
                 <span class="ds-pill">{{ $seminar->isOpen() ? '🔴 এখন জয়েন করা যাবে' : 'আসন্ন সেমিনার' }}</span>
                 <h1 class="mt-3">{{ $seminar->title }}</h1>
-                <p class="mt-1">{{ $seminar->starts_at->translatedFormat('l, j F Y, g:i A') }}</p>
+                <div class="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-center font-bold text-amber-900">
+                    <div class="text-xl">{{ $seminar->starts_at->translatedFormat('l, j F Y') }}</div>
+                    <div class="text-2xl">⏰ {{ $seminar->starts_at->translatedFormat('A g:i') }}</div>
+                </div>
             </section>
         @endif
 
