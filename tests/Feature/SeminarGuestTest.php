@@ -132,4 +132,24 @@ class SeminarGuestTest extends TestCase
         $this->assertStringContainsString("'=রহিম", $lines[1]);
         $this->assertStringContainsString('01912345678', $lines[2]);
     }
+
+    public function test_completing_a_seminar_ends_it_and_hides_the_link(): void
+    {
+        $live = 'http://digitalskill.localhost/live';
+        SeminarGuest::create($this->guest());
+        $seminar = Seminar::create(['title' => 'ফ্রি ক্লাস', 'starts_at' => now(), 'meet_url' => 'https://meet.google.com/abc-defg-hij']);
+        Livewire::actingAs(User::factory()->admin()->create());
+
+        Livewire::test(ManageSeminars::class)->assertSee($seminar->meet_url)
+            ->callTableAction('complete', $seminar)->assertHasNoTableActionErrors()
+            ->assertDontSee($seminar->meet_url)
+            ->assertTableActionHidden('complete', $seminar);
+        $this->get($live)->assertSee('এখন কোনো সেমিনার নেই')->assertDontSee('ফ্রি ক্লাস');
+        $this->get($this->url.'/thanks')->assertDontSee('এখনই জয়েন করুন');
+        $this->post($live, ['phone' => '01712345678'])->assertRedirect($live);
+        $this->assertDatabaseCount('seminar_attendances', 0);
+
+        Livewire::test(ManageSeminars::class)->callTableAction('reopen', $seminar);
+        $this->post($live, ['phone' => '01712345678'])->assertRedirect($seminar->meet_url);
+    }
 }

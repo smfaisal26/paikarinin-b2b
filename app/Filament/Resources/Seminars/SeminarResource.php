@@ -54,12 +54,24 @@ class SeminarResource extends Resource
             ->columns([
                 TextColumn::make('starts_at')->label('শুরু')->dateTime('d M Y, h:i A')->sortable(),
                 TextColumn::make('title')->label('বিষয়')->searchable()->wrap(),
-                TextColumn::make('meet_url')->label('Meet লিংক')->copyable(),
+                TextColumn::make('meet_url')->label('Meet লিংক')->copyable()
+                    ->state(fn (Seminar $record) => $record->completed_at ? null : $record->meet_url)->placeholder('কমপ্লিট'),
                 TextColumn::make('attendances_count')->label('জয়েন করেছে')->counts('attendances')->badge(),
             ])
             ->recordActions([
                 Action::make('joined')->label('কে জয়েন করেছে')->icon(Heroicon::OutlinedUserGroup)
                     ->url(fn (Seminar $record) => SeminarAttendanceResource::getUrl('index', ['filters' => ['seminar_id' => ['value' => $record->id]]])),
+                Action::make('complete')->label('কমপ্লিট')->icon(Heroicon::OutlinedCheckCircle)->color('success')
+                    ->visible(fn (Seminar $record) => ! $record->completed_at)
+                    ->requiresConfirmation()
+                    ->modalDescription('সেমিনারটি শেষ হবে, লাইভ পেজে আর দেখাবে না এবং কেউ জয়েন করতে পারবে না। উপস্থিতির তালিকা থাকবে।')
+                    ->action(fn (Seminar $record) => $record->update(['completed_at' => now()]))
+                    ->successNotificationTitle('সেমিনার কমপ্লিট হয়েছে'),
+                Action::make('reopen')->label('আবার চালু')->icon(Heroicon::OutlinedArrowPath)->color('gray')
+                    ->visible(fn (Seminar $record) => (bool) $record->completed_at)
+                    ->requiresConfirmation()
+                    ->action(fn (Seminar $record) => $record->update(['completed_at' => null]))
+                    ->successNotificationTitle('সেমিনার আবার চালু হয়েছে'),
                 EditAction::make(),
                 DeleteAction::make()->modalDescription('এই সেমিনারে কে কে জয়েন করেছে সেই তথ্যও মুছে যাবে।'),
             ]);
