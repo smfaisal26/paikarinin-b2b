@@ -107,7 +107,7 @@
         @endif
     @endauth
 
-    @if($errors->any() && ! request()->routeIs('login', 'register', 'password.*', 'account.*'))
+    @if($errors->any() && ! request()->routeIs('login', 'register', 'password.*', 'account.*', 'seminar.*'))
         <div class="mx-auto mt-4 w-full max-w-7xl px-4">
             <div class="rounded-lg bg-red-50 px-4 py-3 text-red-700">@foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>
         </div>

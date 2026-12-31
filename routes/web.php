@@ -14,6 +14,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PickupListController;
 use App\Http\Controllers\RewardController;
+use App\Http\Controllers\SeminarController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StorefrontController;
 use App\Support\SkillSite;
@@ -26,6 +27,9 @@ Route::domain(SkillSite::host())->group(function () {
     Route::permanentRedirect('/skill', '/');
     Route::get('/skill/{course}', [CourseController::class, 'show'])->name('courses.show');
     Route::get('/certificate/{code}', [CourseController::class, 'certificate'])->name('certificates.show');
+    Route::get('/seminar', [SeminarController::class, 'create'])->name('seminar.create');
+    Route::post('/seminar', [SeminarController::class, 'store'])->middleware('throttle:30,1')->name('seminar.store');
+    Route::get('/seminar/thanks', [SeminarController::class, 'thanks'])->name('seminar.thanks');
 
     Route::middleware('auth')->group(function () {
         Route::post('/skill/{course}/enroll', [CourseController::class, 'enroll'])->middleware(['verified', 'throttle:10,1'])->name('courses.enroll');
