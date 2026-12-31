@@ -24,7 +24,8 @@ class SeminarGuestTest extends TestCase
     {
         $this->get($this->url)->assertOk()->assertSee('WhatsApp নাম্বার');
         $this->post($this->url, $this->guest(['phone' => '+88০১৭১২-৩৪৫৬৭৮']))->assertRedirect($this->url.'/thanks');
-        $this->get($this->url.'/thanks')->assertOk()->assertSee('রেজিস্ট্রেশন সম্পন্ন');
+        $this->get($this->url.'/thanks')->assertOk()->assertSee('রেজিস্ট্রেশন সম্পন্ন')
+            ->assertSee('https://www.facebook.com/groups/digitalskill27/', false);
 
         $guest = SeminarGuest::sole();
         $this->assertSame('01712345678', $guest->phone);

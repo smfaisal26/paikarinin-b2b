@@ -4,6 +4,8 @@
             <p class="text-5xl">✅</p>
             <h1 class="mt-3 text-2xl font-bold">রেজিস্ট্রেশন সম্পন্ন হয়েছে</h1>
             <p class="mt-2 text-gray-600">ধন্যবাদ! সেমিনারের সময় ও Google Meet লিংক আপনার WhatsApp নাম্বারে জানানো হবে।</p>
+            <p class="mt-6 font-semibold">আমাদের ফেইজবুক গ্রুপে যুক্ত থাকুন</p>
+            <a href="https://www.facebook.com/groups/digitalskill27/" target="_blank" rel="noopener" class="btn-primary mt-3 w-full">ফেইজবুক গ্রুপে যোগ দিন</a>
         </div>
     </div>
 </x-app-layout>
