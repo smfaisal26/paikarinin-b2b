@@ -12,7 +12,7 @@
 <title>Digital Skill: ৯০ দিনের বাংলা কোর্স</title>
 <meta name="description" content="৯০ দিনে মাইন্ডসেট, ফেসবুক প্রোফাইল, AI ও অনলাইন ব্যবসা শিখুন বাংলায়। এখনই এনরোল করুন।">
 <meta property="og:title" content="৯০ দিনে ডিজিটাল স্কিল শিখুন, সেকেন্ড ইনকাম শুরু করুন">
-<meta property="og:description" content="ধাপে ধাপে বাংলা ভিডিও ক্লাস, কাজ, কুইজ ও সার্টিফিকেট।">
+<meta property="og:description" content="ধাপে ধাপে বাংলা ভিডিও ক্লাস, কাজ ও সার্টিফিকেট।">
 <meta property="og:image" content="{{ asset('images/icon-256.png') }}">
 <meta name="theme-color" content="#1e1b4b">
 <link rel="icon" type="image/png" href="{{ asset('images/icon-192.png') }}">
@@ -127,7 +127,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
             <p class="bar"><b>আজকের ক্লাস</b><span>দিন ১</span></p>
             <div class="video"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ffd32a"/><path d="M26 20v24l20-12z" fill="#1e1b4b"/></svg><i></i></div>
             <p class="name">মাইন্ডসেট</p>
-            <ul><li class="ok">ভিডিও দেখা</li><li class="ok">আজকের কাজ</li><li>কুইজ</li></ul>
+            <ul><li class="ok">ভিডিও দেখা</li><li class="ok">আজকের কাজ</li><li>গাইড লাইন</li></ul>
           </div>
         </div>
       </div>
@@ -203,7 +203,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
       <p class="price">{{ $price }}</p>
       <ul>
         <li>৯০ দিনের ধাপে ধাপে গাইডলাইন</li>
-        <li>বাংলা ভিডিও ক্লাস, কাজ ও কুইজ</li>
+        <li>বাংলা ভিডিও ক্লাস ও কাজ</li>
         @if($course->days_count > 0 && $course->days_count < 90)<li>এখন {{ $bn($course->days_count) }} দিনের ক্লাস আছে, বাকিগুলো যোগ হচ্ছে</li>@endif
         @if($course->certificate_enabled)<li>কোর্স শেষে অনলাইন সার্টিফিকেট</li>@endif
       </ul>
