@@ -201,7 +201,6 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
       <ul>
         <li>৯০ দিনের ধাপে ধাপে গাইডলাইন</li>
         <li>বাংলা ভিডিও ক্লাস ও কাজ</li>
-        @if($course->days_count > 0 && $course->days_count < 90)<li>এখন {{ $bn($course->days_count) }} দিনের ক্লাস আছে, বাকিগুলো যোগ হচ্ছে</li>@endif
         @if($course->certificate_enabled)<li>কোর্স শেষে অনলাইন সার্টিফিকেট</li>@endif
       </ul>
       <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
