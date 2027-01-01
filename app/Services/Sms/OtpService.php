@@ -32,6 +32,12 @@ class OtpService
         return max(0, $until - now()->timestamp);
     }
 
+    /** Has a code been sent that still works? */
+    public function hasCode(User $user): bool
+    {
+        return Cache::has($this->key($user, 'code'));
+    }
+
     public function send(User $user): void
     {
         if ($wait = $this->cooldown($user)) {

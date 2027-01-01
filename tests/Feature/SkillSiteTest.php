@@ -84,4 +84,18 @@ class SkillSiteTest extends TestCase
         $this->assertFalse($user->canViewPrices());
         $this->get('http://'.SkillSite::mainHost().'/cart')->assertRedirect(route('verification.notice'));
     }
+
+    public function test_signup_from_a_course_page_comes_back_to_that_course(): void
+    {
+        Course::create(['title' => 'First', 'fee' => 100, 'sort_order' => 1]);
+        $course = Course::create(['title' => 'Second', 'fee' => 200, 'sort_order' => 2]);
+
+        $this->get($this->academy.'/skill/'.$course->slug)->assertOk();
+        $this->get($this->academy.'/register')->assertOk()->assertDontSee('ইমেইলে একটি লিংক যাবে');
+        $this->post($this->academy.'/register', [
+            'name' => 'Rahim', 'phone' => '+৮৮০১৭১২-৩৪৫৬৭৮', 'email' => 'rahim@example.com',
+            'password' => 'secret1234', 'password_confirmation' => 'secret1234',
+        ])->assertSessionHasNoErrors()->assertRedirect($this->academy.'/skill/'.$course->slug.'#enroll');
+        $this->assertSame('01712345678', User::where('email', 'rahim@example.com')->value('phone'));
+    }
 }

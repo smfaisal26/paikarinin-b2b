@@ -16,7 +16,7 @@
         </div>
     </div>
 
-    @if($enrollment->certificate_code)
+    @if($enrollment->certificate_code && $enrollment->status === \App\Enums\EnrollmentStatus::Active)
         <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-green-800">
             🎉 অভিনন্দন! আপনি কোর্সটি শেষ করেছেন। <a href="{{ route('certificates.show', $enrollment->certificate_code) }}" target="_blank" class="font-semibold underline">সার্টিফিকেট দেখুন / ডাউনলোড করুন</a>
         </div>

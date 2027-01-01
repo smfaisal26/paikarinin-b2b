@@ -51,6 +51,10 @@ class CourseController extends Controller
     {
         abort_unless($courses->enabled() && $course->is_active, 404);
         $user = $request->user();
+        if (! $user) {
+            // Signup or login from here comes back to this course.
+            $request->session()->put('url.intended', route('courses.show', $course).'#enroll');
+        }
 
         return view('courses.show', [
             'course' => $course->load(['days' => fn ($q) => $q->withCount('lessons')]),
@@ -78,7 +82,7 @@ class CourseController extends Controller
 
     public function certificate(string $code): View
     {
-        $enrollment = CourseEnrollment::with(['user', 'course'])->where('certificate_code', strtoupper($code))->firstOrFail();
+        $enrollment = CourseEnrollment::active()->with(['user', 'course'])->where('certificate_code', strtoupper($code))->firstOrFail();
 
         return view('courses.certificate', ['enrollment' => $enrollment]);
     }

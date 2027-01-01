@@ -308,4 +308,29 @@ class CourseSystemTest extends TestCase
             $pdo->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, false); // the in-memory connection is shared by all tests
         }
     }
+
+    public function test_file_with_a_slash_in_its_title_downloads(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('course-files/a.pdf', 'x');
+        $course = $this->course();
+        $student = User::factory()->create();
+        $e = $this->enrollActive($student, $course);
+        $file = $course->files()->create(['title' => 'দিন ১/২', 'path' => 'course-files/a.pdf']);
+
+        $this->actingAs($student)->get(route('learn.file', [$e, $file]))->assertOk();
+    }
+
+    public function test_refunded_student_loses_the_certificate(): void
+    {
+        $student = User::factory()->create();
+        $svc = app(CourseService::class);
+        $e = $svc->issueCertificate($this->enrollActive($student, $this->course()));
+        $this->get(route('certificates.show', $e->certificate_code))->assertOk();
+
+        $svc->cancel($e);
+
+        $this->get(route('certificates.show', $e->certificate_code))->assertNotFound();
+        $this->actingAs($student)->get(route('learn.index'))->assertOk()->assertDontSee($e->certificate_code);
+    }
 }

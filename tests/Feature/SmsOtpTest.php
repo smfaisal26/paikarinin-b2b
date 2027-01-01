@@ -167,4 +167,13 @@ class SmsOtpTest extends TestCase
             ->set('data.sms_api_url', 'https://sms.example.test/api?contacts=(CONTACT NUMBER)&msg=(MESSAGE)')
             ->call('save')->assertHasErrors(['data.sms_api_url']);
     }
+
+    public function test_page_does_not_claim_a_code_was_sent_when_none_was(): void
+    {
+        $this->actingAs(User::factory()->unverified()->create(['phone' => '01812345678']));
+
+        $this->get(route('verification.notice'))->assertOk()->assertDontSee('SMS করা হয়েছে')->assertDontSee('কোড আবার পাঠান');
+        $this->post(route('verification.send'))->assertSessionHasNoErrors();
+        $this->get(route('verification.notice'))->assertOk()->assertSee('SMS করা হয়েছে');
+    }
 }

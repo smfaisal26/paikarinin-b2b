@@ -24,7 +24,7 @@ class EmailVerificationController extends Controller
         }
 
         return OtpService::enabled()
-            ? view('auth.verify-phone', ['user' => $user, 'cooldown' => $otp->cooldown($user)])
+            ? view('auth.verify-phone', ['user' => $user, 'cooldown' => $otp->cooldown($user), 'sent' => $otp->hasCode($user)])
             : view('auth.verify-email');
     }
 

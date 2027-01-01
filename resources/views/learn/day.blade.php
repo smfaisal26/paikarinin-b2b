@@ -113,15 +113,17 @@
             if (!force && now - state.lastSent < 10000) return;
             if (!state.pending.size) return;
             state.lastSent = now;
-            const seconds = Array.from(state.pending);
-            state.pending.clear();
+            const seconds = Array.from(state.pending).slice(0, 900);
+            seconds.forEach(s => state.pending.delete(s));
+            const retry = () => seconds.forEach(s => state.pending.add(s)); // bad network: count them next time
             const duration = Math.round(state.player.getDuration ? state.player.getDuration() : 0) || null;
             fetch(box.dataset.url, {
                 method: 'POST',
+                keepalive: true,
                 headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token},
                 body: JSON.stringify({seconds: seconds, duration: duration}),
             }).then(r => r.ok ? r.json() : null).then(data => {
-                if (!data) return;
+                if (!data) return retry();
                 box.querySelector('[data-bar]').style.width = data.percent + '%';
                 box.querySelector('[data-label]').textContent = data.completed ? '✅ সম্পন্ন' : data.percent + '% দেখা হয়েছে';
                 if (data.completed && box.dataset.completed !== '1') {
@@ -130,7 +132,7 @@
                         setTimeout(() => window.location.reload(), 1500);
                     }
                 }
-            }).catch(() => {});
+            }).catch(retry);
         }
 
         window.onYouTubeIframeAPIReady = function () {
@@ -145,6 +147,7 @@
                         },
                     },
                 });
+                window.addEventListener('pagehide', () => send(box, state, true));
                 setInterval(function () {
                     const p = state.player;
                     if (box.dataset.completed === '1' || !p.getPlayerState || p.getPlayerState() !== YT.PlayerState.PLAYING) return;

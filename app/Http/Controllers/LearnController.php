@@ -130,7 +130,10 @@ class LearnController extends Controller
         }
         abort_unless(Storage::disk('local')->exists($file->path), 404);
 
-        return Storage::disk('local')->download($file->path, $file->title.'.'.pathinfo($file->path, PATHINFO_EXTENSION));
+        // A slash in the title would make the download fail.
+        $name = str_replace(['/', '\\'], '-', $file->title).'.'.pathinfo($file->path, PATHINFO_EXTENSION);
+
+        return Storage::disk('local')->download($file->path, $name);
     }
 
     private function own(Request $request, CourseEnrollment $enrollment): void

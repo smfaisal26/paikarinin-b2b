@@ -36,7 +36,7 @@
                 @else
                     <x-status-badge :status="$e->status" />
                 @endif
-                @if($e->certificate_code)
+                @if($e->certificate_code && $e->status === \App\Enums\EnrollmentStatus::Active)
                     <a href="{{ route('certificates.show', $e->certificate_code) }}" class="btn-outline py-2 text-sm" target="_blank">🏅 সার্টিফিকেট</a>
                 @endif
                 @if($e->canLearn())

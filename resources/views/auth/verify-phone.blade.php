@@ -1,6 +1,6 @@
 <x-auth-card title="মোবাইল নাম্বার ভেরিফাই করুন">
     @php($local = \App\Support\Phone::local($user->phone))
-    <p class="text-gray-700">আপনার মোবাইলে (<strong>{{ $local ?: $user->phone }}</strong>) একটি ৬ সংখ্যার কোড SMS করা হয়েছে। কোডটি নিচে লিখে "ভেরিফাই করুন" চাপুন।</p>
+    <p class="text-gray-700">আপনার মোবাইলে (<strong>{{ $local ?: $user->phone }}</strong>) @if($sent) একটি ৬ সংখ্যার কোড SMS করা হয়েছে। কোডটি নিচে লিখে "ভেরিফাই করুন" চাপুন। @else একটি ৬ সংখ্যার কোড পেতে নিচের "কোড পাঠান" চাপুন। @endif</p>
 
     <form method="POST" action="{{ route('verification.otp') }}" class="mt-5">
         @csrf
@@ -15,7 +15,7 @@
                 {{ $cooldown }} সেকেন্ড পর আবার পাঠাতে পারবেন।
             @endif
         </p>
-        <button class="btn-primary w-full mt-2">কোড আবার পাঠান</button>
+        <button class="btn-primary w-full mt-2">{{ $sent ? 'কোড আবার পাঠান' : 'কোড পাঠান' }}</button>
     </form>
 
     <details class="mt-5 text-sm">

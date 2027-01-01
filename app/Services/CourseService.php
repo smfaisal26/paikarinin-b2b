@@ -61,30 +61,35 @@ class CourseService
         if (! $user->isCustomer() || ! $user->is_active) {
             throw ValidationException::withMessages(['course' => 'শুধু কাস্টমার অ্যাকাউন্ট দিয়ে কোর্সে ভর্তি হওয়া যাবে।']);
         }
-        if ($this->currentEnrollment($user, $course)) {
-            throw ValidationException::withMessages(['course' => 'আপনি এই কোর্সে আগেই ভর্তি হয়েছেন বা আবেদন যাচাই চলছে।']);
-        }
 
-        if ($course->isFree()) {
-            $enrollment = CourseEnrollment::create([
-                'user_id' => $user->id, 'course_id' => $course->id, 'fee' => 0, 'payment_method' => 'free', 'status' => EnrollmentStatus::Pending,
+        return DB::transaction(function () use ($user, $course, $payment) {
+            // A double tap on the button must not file two applications.
+            User::whereKey($user->id)->lockForUpdate()->first();
+            if ($this->currentEnrollment($user, $course)) {
+                throw ValidationException::withMessages(['course' => 'আপনি এই কোর্সে আগেই ভর্তি হয়েছেন বা আবেদন যাচাই চলছে।']);
+            }
+
+            if ($course->isFree()) {
+                $enrollment = CourseEnrollment::create([
+                    'user_id' => $user->id, 'course_id' => $course->id, 'fee' => 0, 'payment_method' => 'free', 'status' => EnrollmentStatus::Pending,
+                ]);
+
+                return $this->approve($enrollment);
+            }
+
+            $trx = strtoupper(trim((string) ($payment['trx_id'] ?? '')));
+            if (blank($payment['payment_method'] ?? null) || blank($payment['sender_number'] ?? null) || $trx === '') {
+                throw ValidationException::withMessages(['trx_id' => 'পেমেন্টের মাধ্যম, যে নম্বর থেকে পাঠিয়েছেন এবং ট্রানজেকশন আইডি দিন।']);
+            }
+            if (CourseEnrollment::where('trx_id', $trx)->whereIn('status', [EnrollmentStatus::Pending, EnrollmentStatus::Active])->exists()) {
+                throw ValidationException::withMessages(['trx_id' => 'এই ট্রানজেকশন আইডি আগেই ব্যবহার হয়েছে।']);
+            }
+
+            return CourseEnrollment::create([
+                'user_id' => $user->id, 'course_id' => $course->id, 'fee' => $course->fee, 'status' => EnrollmentStatus::Pending,
+                'payment_method' => $payment['payment_method'], 'sender_number' => trim((string) $payment['sender_number']), 'trx_id' => $trx,
             ]);
-
-            return $this->approve($enrollment);
-        }
-
-        $trx = strtoupper(trim((string) ($payment['trx_id'] ?? '')));
-        if (blank($payment['payment_method'] ?? null) || blank($payment['sender_number'] ?? null) || $trx === '') {
-            throw ValidationException::withMessages(['trx_id' => 'পেমেন্টের মাধ্যম, যে নম্বর থেকে পাঠিয়েছেন এবং ট্রানজেকশন আইডি দিন।']);
-        }
-        if (CourseEnrollment::where('trx_id', $trx)->whereIn('status', [EnrollmentStatus::Pending, EnrollmentStatus::Active])->exists()) {
-            throw ValidationException::withMessages(['trx_id' => 'এই ট্রানজেকশন আইডি আগেই ব্যবহার হয়েছে।']);
-        }
-
-        return CourseEnrollment::create([
-            'user_id' => $user->id, 'course_id' => $course->id, 'fee' => $course->fee, 'status' => EnrollmentStatus::Pending,
-            'payment_method' => $payment['payment_method'], 'sender_number' => trim((string) $payment['sender_number']), 'trx_id' => $trx,
-        ]);
+        });
     }
 
     /** Admin/staff enrolls a student directly (payment taken offline). */
