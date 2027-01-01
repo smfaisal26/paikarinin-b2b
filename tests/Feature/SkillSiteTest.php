@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Actions\LoginCustomer;
+use App\Actions\RegisterCustomer;
 use App\Enums\Role;
 use App\Models\Course;
 use App\Models\CourseDay;
 use App\Models\User;
+use App\Support\ExpiredForm;
 use App\Support\SkillSite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -132,5 +137,58 @@ class SkillSiteTest extends TestCase
         }
         $login('+88 01712345678', 'different99')->assertSessionHasErrors('email'); // too many tries
         $this->assertGuest();
+    }
+
+    public function test_signup_with_an_existing_account_logs_in_and_goes_to_pay(): void
+    {
+        $course = Course::create(['title' => 'Digital Guide', 'fee' => 3500]);
+        $page = $this->academy.'/skill/'.$course->slug.'#enroll';
+        $customer = User::factory()->create(['email' => 'karim@example.com', 'phone' => '01712345678', 'password' => 'secret1234']);
+        $form = ['name' => 'Karim', 'phone' => '01712345678', 'email' => 'new@example.com', 'password' => 'secret1234', 'password_confirmation' => 'secret1234'];
+
+        // Wrong password: told so, and the login form is filled in and leads to the course.
+        $this->get($this->academy.'/start/enroll');
+        $this->post($this->academy.'/register', ['password' => 'wrong-pass'] + $form)->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->get($this->academy.'/login')->assertSee('আগেই রেজিস্ট্রেশন করা আছে')->assertSee('value="01712345678"', false);
+        $this->post($this->academy.'/login', ['email' => '01712345678', 'password' => 'secret1234'])->assertRedirect($page);
+        $this->post($this->academy.'/logout');
+
+        // Right password, by mobile number or by email.
+        foreach ([$form, ['phone' => '01999999999', 'email' => 'Karim@example.com'] + $form] as $data) {
+            $this->get($this->academy.'/start/enroll');
+            $this->post($this->academy.'/register', $data)->assertRedirect($page);
+            $this->assertAuthenticatedAs($customer);
+            $this->post($this->academy.'/logout');
+        }
+        $this->assertSame(1, User::count());
+
+        // Staff accounts are never opened from the signup form.
+        User::factory()->create(['email' => 'boss@example.com', 'password' => 'secret1234', 'role' => Role::Admin]);
+        $this->post($this->academy.'/register', ['phone' => '01999999999', 'email' => 'boss@example.com'] + $form)->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_expired_form_is_recovered_instead_of_showing_page_expired(): void
+    {
+        // CSRF checks are off in tests, so raise the same error from a form route.
+        $this->app->bind(RegisterCustomer::class, fn () => throw new TokenMismatchException);
+        $this->app->bind(LoginCustomer::class, fn () => throw new TokenMismatchException);
+        $course = Course::create(['title' => 'Digital Guide', 'fee' => 3500]);
+        $customer = User::factory()->create(['phone' => '01712345678', 'password' => 'secret1234']);
+        $form = ['name' => 'Karim', 'phone' => '01812345678', 'email' => 'new@example.com', 'password' => 'secret1234', 'password_confirmation' => 'secret1234'];
+
+        $this->post($this->academy.'/register', $form)->assertRedirect($this->academy.'/register')->assertSessionHasErrors('password')
+            ->assertSessionHasInput('phone', '01812345678')->assertSessionMissing('_old_input.password');
+        $this->post($this->academy.'/login', ['email' => '01712345678', 'password' => 'x'])->assertRedirect($this->academy.'/login')->assertSessionHasErrors('password');
+        $this->post($this->academy.'/register', ['phone' => '01712345678'] + $form)->assertRedirect(route('login'));
+        $this->postJson($this->academy.'/register', $form)->assertStatus(419);
+
+        // Back button after signup: already logged in, so straight on to the course.
+        $this->actingAs($customer);
+        $request = Request::create($this->academy.'/register', 'POST', $form);
+        $request->setUserResolver(fn () => $customer);
+        $this->assertSame($this->academy.'/start/enroll', str_replace('http://localhost', $this->academy, ExpiredForm::recover($request)->getTargetUrl()));
+        $this->get($this->academy.'/register')->assertRedirect($this->academy.'/start/enroll');
     }
 }

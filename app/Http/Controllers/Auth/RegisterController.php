@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\LoginCustomer;
 use App\Actions\RegisterCustomer;
 use App\Http\Controllers\Controller;
 use App\Models\SeminarGuest;
+use App\Models\User;
 use App\Services\FacebookConversions;
+use App\Support\ExpiredForm;
 use App\Support\SkillSite;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
@@ -17,6 +21,42 @@ class RegisterController extends Controller
     public function create(): View
     {
         return view('auth.register');
+    }
+
+    /** On the academy: the email or mobile number in the form that already has an account, if any. */
+    public static function existingId(Request $request): ?string
+    {
+        if (! SkillSite::isCurrent($request)) {
+            return null;
+        }
+        $email = mb_strtolower(trim((string) $request->input('email')));
+        if ($email !== '' && User::where('email', $email)->exists()) {
+            return $email;
+        }
+        $phone = LoginCustomer::phone($request->input('phone'));
+
+        return $phone && User::findCustomerByPhone($phone) ? $phone : null;
+    }
+
+    public static function toLogin(string $id): RedirectResponse
+    {
+        return redirect()->route('login')->withInput(['email' => $id])
+            ->with('status', 'এই '.(str_contains($id, '@') ? 'ইমেইলে' : 'মোবাইল নম্বরে').' আগেই রেজিস্ট্রেশন করা আছে। আগের পাসওয়ার্ড দিয়ে লগইন করলেই এনরোল করতে পারবেন।');
+    }
+
+    /** Signup with an account that exists: the right password logs in, otherwise on to the login form. */
+    private function useExisting(Request $request, string $id): RedirectResponse
+    {
+        $key = LoginCustomer::throttle($id, $request->ip());
+        if (! app(LoginCustomer::class)->handle($id, (string) $request->input('password'))) {
+            RateLimiter::hit($key);
+
+            return self::toLogin($id);
+        }
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
+
+        return redirect()->intended(ExpiredForm::homeAfterLogin($request))->with('status', 'আপনার রেজিস্ট্রেশন আগেই করা ছিল, তাই সেই অ্যাকাউন্টে লগইন হয়েছে।');
     }
 
     public function store(Request $request, RegisterCustomer $action): RedirectResponse
@@ -27,6 +67,9 @@ class RegisterController extends Controller
             if ($request->filled($field)) {
                 $request->merge([$field => SeminarGuest::cleanPhone($request->string($field)->toString())]);
             }
+        }
+        if ($id = self::existingId($request)) {
+            return $this->useExisting($request, $id);
         }
         $user = $action->handle($request->validate(RegisterCustomer::rules()));
         Auth::login($user);

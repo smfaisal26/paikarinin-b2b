@@ -39,6 +39,7 @@ class CourseController extends Controller
     {
         abort_unless($courses->enabled(), 404);
         $url = route('courses.show', Course::active()->firstOrFail()).'#enroll';
+        $request->session()->reflash(); // keep the message from login or signup
         if ($request->user()) {
             return redirect()->to($url);
         }
