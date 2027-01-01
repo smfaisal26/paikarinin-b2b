@@ -201,6 +201,8 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
       <ul>
         <li>৯০ দিনের ধাপে ধাপে গাইডলাইন</li>
         <li>বাংলা ভিডিও ক্লাস ও কাজ</li>
+        <li>সাপোর্ট গ্রুপ</li>
+        <li>লাইভ ক্লাস</li>
       </ul>
       <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
       <p class="note">আগে থেকে অ্যাকাউন্ট আছে? <a href="{{ route('courses.start-enroll', ['login' => 1]) }}">লগইন করুন</a></p>
