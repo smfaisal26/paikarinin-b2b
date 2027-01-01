@@ -44,7 +44,7 @@ class SeminarGuestResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->label('রেজিস্ট্রেশন')->dateTime('d M Y, h:i A')->sortable(),
                 TextColumn::make('name')->label('নাম')->searchable(),
-                TextColumn::make('phone')->label('মোবাইল')->searchable()->copyable(),
+                TextColumn::make('phone')->label('মোবাইল')->searchable()->copyable()->copyMessage('কপি হয়েছে')->disabledClick(),
                 TextColumn::make('whatsapp')->label('WhatsApp')->searchable()->color('success')
                     ->url(fn (SeminarGuest $record) => $record->whatsappUrl(), shouldOpenInNewTab: true),
                 TextColumn::make('address')->label('ঠিকানা')->searchable()->wrap(),

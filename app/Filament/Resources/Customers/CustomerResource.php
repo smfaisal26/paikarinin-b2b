@@ -118,8 +118,9 @@ class CustomerResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('name')->label('নাম')->searchable()->description(fn (User $r) => $r->business_name),
-                TextColumn::make('phone')->label('মোবাইল')->searchable(),
-                TextColumn::make('email')->label('ইমেইল')->searchable()->toggleable(),
+                // disabledClick: a tap copies and the text can be marked with the mouse, instead of opening the customer.
+                TextColumn::make('phone')->label('মোবাইল')->searchable()->copyable()->copyMessage('কপি হয়েছে')->disabledClick(),
+                TextColumn::make('email')->label('ইমেইল')->searchable()->copyable()->copyMessage('কপি হয়েছে')->disabledClick()->toggleable(),
                 TextColumn::make('customerGroup.name')->label('গ্রুপ')->badge(),
                 TextColumn::make('orders_sum_due_amount')->label('বাকি')->money('BDT')->sortable()
                     ->sum(['orders' => fn ($q) => $q->whereNotIn('status', ['cancelled', 'returned'])], 'due_amount')

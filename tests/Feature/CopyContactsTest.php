@@ -13,6 +13,7 @@ use App\Models\Seminar;
 use App\Models\SeminarGuest;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -50,6 +51,17 @@ class CopyContactsTest extends TestCase
         $seminar = Seminar::create(['title' => 'Class', 'starts_at' => now(), 'meet_url' => 'https://meet.google.com/abc-defg-hij']);
         $joined = $seminar->attendances()->create(['seminar_guest_id' => $guest->id, 'joined_at' => now()]);
         $this->assertCopies(ListSeminarAttendances::class, [$joined->id], ["Salma\t01733333333"]);
+    }
+
+    public function test_tapping_a_mobile_or_email_copies_it_instead_of_opening_the_row(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        foreach ([ListCustomers::class => ['phone', 'email'], ListCourseEnrollments::class => ['user.phone', 'user.email'],
+            ListSeminarGuests::class => ['phone'], ListSeminarAttendances::class => ['guest.phone']] as $page => $columns) {
+            foreach ($columns as $name) {
+                Livewire::test($page)->assertTableColumnExists($name, fn (TextColumn $column) => $column->isCopyable('x') && $column->isClickDisabled());
+            }
+        }
     }
 
     public function test_staff_do_not_get_the_button(): void

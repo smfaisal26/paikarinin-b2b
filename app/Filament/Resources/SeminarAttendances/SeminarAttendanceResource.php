@@ -49,7 +49,7 @@ class SeminarAttendanceResource extends Resource
             ->groupingSettingsHidden()
             ->columns([
                 TextColumn::make('guest.name')->label('নাম')->searchable(),
-                TextColumn::make('guest.phone')->label('মোবাইল')->searchable()->copyable(),
+                TextColumn::make('guest.phone')->label('মোবাইল')->searchable()->copyable()->copyMessage('কপি হয়েছে')->disabledClick(),
                 TextColumn::make('guest.whatsapp')->label('WhatsApp')->searchable()->color('success')
                     ->url(fn (SeminarAttendance $record) => $record->guest->whatsappUrl(), shouldOpenInNewTab: true),
                 TextColumn::make('guest.address')->label('ঠিকানা')->wrap(),

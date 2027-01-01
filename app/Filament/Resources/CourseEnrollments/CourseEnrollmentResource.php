@@ -93,7 +93,10 @@ class CourseEnrollmentResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'course']))
             ->columns([
                 TextColumn::make('created_at')->label('তারিখ')->dateTime('d M Y')->sortable(),
-                TextColumn::make('user.name')->label('শিক্ষার্থী')->searchable()->description(fn (CourseEnrollment $r) => $r->user?->phone),
+                TextColumn::make('user.name')->label('শিক্ষার্থী')->searchable(),
+                // disabledClick: a tap copies and the text can be marked with the mouse, instead of opening the enrollment.
+                TextColumn::make('user.phone')->label('মোবাইল')->searchable()->copyable()->copyMessage('কপি হয়েছে')->disabledClick(),
+                TextColumn::make('user.email')->label('ইমেইল')->searchable()->copyable()->copyMessage('কপি হয়েছে')->disabledClick()->toggleable(),
                 TextColumn::make('course.title')->label('কোর্স')->searchable(),
                 TextColumn::make('fee')->label('ফি')->money('BDT')
                     ->description(fn (CourseEnrollment $r) => trim($r->paymentMethodLabel().' '.($r->sender_number ?? ''))),
