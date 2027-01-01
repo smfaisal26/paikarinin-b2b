@@ -44,6 +44,14 @@ class RegisterController extends Controller
             ->with('status', 'এই '.(str_contains($id, '@') ? 'ইমেইলে' : 'মোবাইল নম্বরে').' আগেই রেজিস্ট্রেশন করা আছে। আগের পাসওয়ার্ড দিয়ে লগইন করলেই এনরোল করতে পারবেন।');
     }
 
+    /** From signup to the payment box: of the course they were looking at, or else the first course. */
+    private function toPayment(Request $request): RedirectResponse
+    {
+        $intended = (string) $request->session()->pull('url.intended');
+
+        return redirect()->to(str_contains($intended, '/skill/') ? $intended : ExpiredForm::homeAfterLogin($request));
+    }
+
     /** Signup with an account that exists: the right password logs in, otherwise on to the login form. */
     private function useExisting(Request $request, string $id): RedirectResponse
     {
@@ -56,7 +64,7 @@ class RegisterController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
-        return redirect()->intended(ExpiredForm::homeAfterLogin($request))->with('status', 'আপনার রেজিস্ট্রেশন আগেই করা ছিল, তাই সেই অ্যাকাউন্টে লগইন হয়েছে।');
+        return $this->toPayment($request)->with('status', 'আপনার রেজিস্ট্রেশন আগেই করা ছিল, তাই সেই অ্যাকাউন্টে লগইন হয়েছে।');
     }
 
     public function store(Request $request, RegisterCustomer $action): RedirectResponse
@@ -77,6 +85,6 @@ class RegisterController extends Controller
         $request->session()->regenerate();
 
         // Course buyers go straight on to pay; only the shop needs a verified account.
-        return SkillSite::isCurrent($request) ? redirect()->intended(route('home')) : redirect()->route('verification.notice');
+        return SkillSite::isCurrent($request) ? $this->toPayment($request) : redirect()->route('verification.notice');
     }
 }

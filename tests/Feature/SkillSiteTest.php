@@ -7,7 +7,9 @@ use App\Actions\RegisterCustomer;
 use App\Enums\Role;
 use App\Models\Course;
 use App\Models\CourseDay;
+use App\Models\CourseEnrollment;
 use App\Models\User;
+use App\Services\CourseService;
 use App\Support\ExpiredForm;
 use App\Support\SkillSite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -190,5 +192,30 @@ class SkillSiteTest extends TestCase
         $request->setUserResolver(fn () => $customer);
         $this->assertSame($this->academy.'/start/enroll', str_replace('http://localhost', $this->academy, ExpiredForm::recover($request)->getTargetUrl()));
         $this->get($this->academy.'/register')->assertRedirect($this->academy.'/start/enroll');
+    }
+
+    public function test_every_way_into_signup_ends_at_the_payment_form_and_approval_opens_the_course(): void
+    {
+        $course = Course::create(['title' => 'Digital Guide', 'fee' => 3500]);
+        CourseDay::create(['course_id' => $course->id, 'day_number' => 1, 'title' => 'Day 1']);
+        $page = $this->academy.'/skill/'.$course->slug;
+
+        // Landing page, course page, the menu's signup button, and a members-only page that asked for login.
+        foreach (['/start/enroll', '/skill/'.$course->slug, '/register', '/my-courses'] as $i => $from) {
+            $this->get($this->academy.$from);
+            $this->get($this->academy.'/register')->assertOk();
+            $this->followingRedirects()->post($this->academy.'/register', [
+                'name' => 'New '.$i, 'phone' => '0171234567'.$i, 'email' => "new{$i}@example.com",
+                'password' => 'secret1234', 'password_confirmation' => 'secret1234',
+            ])->assertOk()->assertSee('name="trx_id"', false);
+            $this->assertAuthenticated();
+
+            $this->followingRedirects()->post($page.'/enroll', ['payment_method' => 'bkash', 'sender_number' => '01712345678', 'trx_id' => 'TRX'.$i])
+                ->assertOk()->assertSee('আবেদন জমা হয়েছে');
+            $enrollment = app(CourseService::class)->approve(CourseEnrollment::where('trx_id', 'TRX'.$i)->sole());
+            $this->get($this->academy.'/my-courses/'.$enrollment->id)->assertOk()->assertSee('শুরু করুন');
+            $this->post($this->academy.'/logout');
+            $this->flushSession();
+        }
     }
 }

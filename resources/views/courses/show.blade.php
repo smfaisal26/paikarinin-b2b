@@ -22,8 +22,8 @@
 
                 <div class="mt-4">
                     @guest
-                        <a href="{{ route('login') }}" class="btn-primary w-full">এনরোল করতে লগিন করুন</a>
-                        <p class="mt-2 text-center text-sm">অ্যাকাউন্ট নেই? <a href="{{ route('register') }}" class="font-semibold text-brand-700">রেজিস্টার করুন</a></p>
+                        <a href="{{ route('register') }}" class="btn-primary w-full">এনরোল করুন</a>
+                        <p class="mt-2 text-center text-sm">আগে থেকে অ্যাকাউন্ট আছে? <a href="{{ route('login') }}" class="font-semibold text-brand-700">লগইন করুন</a></p>
                     @else
                         @if($enrollment)
                             @if($enrollment->status === \App\Enums\EnrollmentStatus::Active)
