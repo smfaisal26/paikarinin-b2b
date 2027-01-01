@@ -63,7 +63,7 @@ a{color:inherit}a:focus-visible,button:focus-visible,summary:focus-visible,input
 .stairs li:last-child{background:var(--sun);color:var(--ink)}
 .stairs p{margin-top:4px;font-size:15px;line-height:1.55;opacity:.92}
 @media(max-width:979px){.stairs li{margin-left:calc(var(--i)*6px)}}
-@media(min-width:980px){.stairs{grid-template-columns:repeat(8,minmax(0,1fr));gap:0;align-items:end;margin-top:0}.stairs li{border-radius:0;padding:18px 13px;height:calc(218px + var(--i)*34px)}.stairs h3{font-size:18px}.learn h2,.learn .lead{max-width:560px}.learn .lead{margin-bottom:-120px}.learn{padding-bottom:0}}
+@media(min-width:980px){.stairs{grid-template-columns:repeat(8,minmax(0,1fr));gap:0;align-items:end;margin-top:0}.stairs li{border-radius:0;padding:18px 13px;height:calc(218px + var(--i)*34px)}.stairs h3{font-size:18px}.learn h2{max-width:560px;margin-bottom:-60px}.learn{padding-bottom:0}}
 
 .day{background:#eef0ff}
 .flow{margin-top:34px;display:grid;gap:28px}
@@ -139,7 +139,6 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
 <section class="band learn">
   <div class="in">
     <h2>৯০ দিনে যা যা শিখবেন</h2>
-    <p class="lead">আগে নিজের ভিত, তারপর পরিচিতি, তারপর আয়। এক ধাপের ওপর আরেক ধাপ।</p>
     <ol class="stairs">
       <li style="--i:0"><h3>মাইন্ডসেট</h3><p>বড় চিন্তা আর নিয়মিত কাজ করার অভ্যাস</p></li>
       <li style="--i:1"><h3>গোলসেট</h3><p>বড় স্বপ্নকে প্রতিদিনের ছোট কাজে ভাগ করা</p></li>
