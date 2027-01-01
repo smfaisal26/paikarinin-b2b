@@ -63,7 +63,9 @@ a{color:inherit}a:focus-visible,button:focus-visible,summary:focus-visible,input
 .stairs li:last-child{background:var(--sun);color:var(--ink)}
 .stairs p{margin-top:4px;font-size:15px;line-height:1.55;opacity:.92}
 @media(max-width:979px){.stairs li{margin-left:calc(var(--i)*6px)}}
-@media(min-width:980px){.stairs{grid-template-columns:repeat(8,minmax(0,1fr));gap:0;align-items:end;margin-top:0}.stairs li{border-radius:0;padding:18px 13px;height:calc(218px + var(--i)*34px)}.stairs h3{font-size:18px}.learn h2{max-width:560px;margin-bottom:-60px}.learn{padding-bottom:0}}
+@media(min-width:980px){.stairs{grid-template-columns:repeat(8,minmax(0,1fr));gap:0;align-items:end;margin-top:0}.stairs li{border-radius:0;padding:18px 13px;height:calc(218px + var(--i)*34px)}.stairs h3{font-size:18px}.learn h2{max-width:560px;margin-bottom:-60px}}
+.go{margin-top:32px;text-align:center}
+@media(max-width:859px){.go .btn{width:100%}}
 
 .day{background:#eef0ff}
 .flow{margin-top:34px;display:grid;gap:28px}
@@ -149,6 +151,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
       <li style="--i:6"><h3>প্যাসিভ ইনকামের ৫টি সিক্রেট ধাপ</h3><p>ধাপে ধাপে গাইডলাইন ও দরকারি টুলস</p></li>
       <li style="--i:7"><h3>মানি ম্যানেজমেন্ট</h3><p>আয়ের টাকা ধরে রাখা আর বাড়ানোর নিয়ম</p></li>
     </ol>
+    <p class="go"><a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a></p>
   </div>
 </section>
 
@@ -245,7 +248,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
     es.forEach(e => seen.set(e.target, e.isIntersecting));
     stick.classList.toggle('off', [...seen.values()].some(Boolean));
   });
-  [$('.say .btn'), $('#join')].forEach(el => watch.observe(el));
+  [$('.say .btn'), $('.go .btn'), $('#join')].forEach(el => watch.observe(el));
 }
 </script>
 </body>
