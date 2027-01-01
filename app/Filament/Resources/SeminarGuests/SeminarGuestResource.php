@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SeminarGuests;
 
 use App\Filament\Concerns\ManagesCourses;
+use App\Filament\Support\CopyContactsAction;
 use App\Models\Seminar;
 use App\Models\SeminarGuest;
 use BackedEnum;
@@ -79,7 +80,10 @@ class SeminarGuestResource extends Resource
                         ->when($data['until'] ?? null, fn (Builder $q, string $date) => $q->whereDate('created_at', '<=', $date))),
             ])
             ->recordActions([DeleteAction::make()])
-            ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
+            ->toolbarActions([
+                CopyContactsAction::make(fn (SeminarGuest $r) => ['name' => $r->name, 'phone' => $r->phone]),
+                BulkActionGroup::make([DeleteBulkAction::make()]),
+            ]);
     }
 
     public static function getPages(): array

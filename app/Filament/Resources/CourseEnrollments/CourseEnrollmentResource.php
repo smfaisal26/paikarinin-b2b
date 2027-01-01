@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CourseEnrollments;
 
 use App\Enums\EnrollmentStatus;
 use App\Filament\Concerns\ManagesCourses;
+use App\Filament\Support\CopyContactsAction;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Services\CourseService;
@@ -117,6 +118,9 @@ class CourseEnrollmentResource extends Resource
             ->recordActions([
                 self::approveAction(), self::rejectAction(),
                 EditAction::make()->label('অগ্রগতি/এডিট'),
+            ])
+            ->toolbarActions([
+                CopyContactsAction::make(fn (CourseEnrollment $r) => ['name' => $r->user?->name, 'phone' => $r->user?->phone, 'email' => $r->user?->email]),
             ]);
     }
 

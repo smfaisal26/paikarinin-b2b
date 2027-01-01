@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SeminarAttendances;
 
 use App\Filament\Concerns\ManagesCourses;
+use App\Filament\Support\CopyContactsAction;
 use App\Models\Seminar;
 use App\Models\SeminarAttendance;
 use BackedEnum;
@@ -57,6 +58,9 @@ class SeminarAttendanceResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('seminar_id')->label('সেমিনার')->options(fn () => Seminar::options()),
+            ])
+            ->toolbarActions([
+                CopyContactsAction::make(fn (SeminarAttendance $r) => ['name' => $r->guest?->name, 'phone' => $r->guest?->phone]),
             ])
             ->emptyStateHeading('এখনো কেউ জয়েন করেনি');
     }

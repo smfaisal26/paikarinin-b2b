@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Customers;
 
 use App\Enums\Role;
 use App\Filament\Concerns\StaffCannotDelete;
+use App\Filament\Support\CopyContactsAction;
 use App\Models\CustomerGroup;
 use App\Models\User;
 use App\Services\AccountDeletionService;
@@ -215,6 +216,9 @@ class CustomerResource extends Resource
                         ->action(fn (User $r) => $r->sendEmailVerificationNotification()),
                     static::deleteCustomerAction(),
                 ]),
+            ])
+            ->toolbarActions([
+                CopyContactsAction::make(fn (User $r) => ['name' => $r->name, 'phone' => $r->phone, 'email' => $r->email]),
             ]);
     }
 
