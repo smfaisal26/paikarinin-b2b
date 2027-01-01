@@ -13,7 +13,7 @@
 <meta name="description" content="৯০ দিনে মাইন্ডসেট, ফেসবুক প্রোফাইল, AI ও অনলাইন ব্যবসা শিখুন বাংলায়। এখনই এনরোল করুন।">
 <meta property="og:title" content="৯০ দিনে ডিজিটাল স্কিল শিখুন, বাড়তি আয়ের পথ গড়ুন">
 <meta property="og:description" content="ধাপে ধাপে বাংলা ভিডিও ক্লাস, কাজ, কুইজ ও সার্টিফিকেট।">
-<meta property="og:image" content="{{ asset('images/landing/class.jpg') }}">
+<meta property="og:image" content="{{ asset('images/icon-256.png') }}">
 <meta name="theme-color" content="#1e1b4b">
 <link rel="icon" type="image/png" href="{{ asset('images/icon-192.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,10 +44,18 @@ a{color:inherit}a:focus-visible,button:focus-visible,summary:focus-visible,input
 .say p{margin-top:16px;color:#dfe2ff;font-size:18px;max-width:46ch}
 .say .btn{margin-top:26px}
 .say .note{margin-top:12px;font-size:15px;color:#c7d2fe}
-.pic{position:relative;margin-inline:-20px}
-.pic::before{content:"";position:absolute;inset:14% 0 0 12%;background:var(--sun)}
-.pic img{position:relative;width:88%;aspect-ratio:19/17;object-fit:cover;object-position:60% 0}
-@media(min-width:860px){.split{grid-template-columns:1.05fr 1fr}.say{padding-block:40px 80px}.pic{margin:0 calc(-1*max(20px,(100vw - 1180px)/2 + 20px)) 0 0}.pic img{width:90%;height:100%;min-height:460px}.pic{align-self:stretch}}
+.pic{margin-inline:-20px;background:var(--sun);display:grid;place-items:end center;padding-top:36px;overflow:hidden}
+.phone{width:min(300px,74vw);background:#0d0b26;border-radius:38px 38px 0 0;padding:12px 12px 0;box-shadow:22px 0 0 #e5b800}
+.screen{background:#fff;color:var(--ink);border-radius:28px 28px 0 0;padding:20px 16px 26px}
+.pic p{margin:0;color:var(--ink);font-size:17px;max-width:none}
+.bar{display:flex;justify-content:space-between;align-items:center}.bar span{background:#eef0ff;color:var(--indigo);font-weight:600;font-size:15px;border-radius:8px;padding:2px 10px}
+.video{position:relative;margin-top:14px;aspect-ratio:16/10;border-radius:14px;background:var(--indigo);display:grid;place-items:center}.video svg{width:64px}
+.video i{position:absolute;inset:auto 14px 12px;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--sun) 62%,#8f89e0 62%)}
+.pic .name{margin-top:12px;font-weight:700;font-size:21px}
+.pic li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #dddcec;font-size:16px}.pic ul{margin-top:8px}
+.pic li::before{content:"";box-sizing:border-box;width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #a5a3c4}
+.pic li.ok::before{border:0;background:var(--indigo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6 11.5l3.5 3.5L16 8' fill='none' stroke='%23ffd32a' stroke-width='2.6'/%3E%3C/svg%3E")}
+@media(min-width:860px){.split{grid-template-columns:1.05fr 1fr}.say{padding-block:40px 80px}.pic{margin:0 calc(-1*max(20px,(100vw - 1180px)/2 + 20px)) 0 0;align-self:stretch}}
 
 .stairs{margin-top:36px;display:grid;gap:8px}
 .stairs li{background:var(--indigo);color:#fff;padding:16px 18px;border-radius:10px}
@@ -113,7 +121,16 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
         <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
         <p class="note">কোর্স ফি {{ $price }}। মেয়াদ {{ $bn($course->durationLabel()) }}।</p>
       </div>
-      <div class="pic"><img src="{{ asset('images/landing/class.jpg') }}" width="950" height="850" alt="Digital Skill-এর ভিডিও ক্লাসে প্রশিক্ষক কথা বলছেন"></div>
+      <div class="pic" aria-hidden="true">
+        <div class="phone">
+          <div class="screen">
+            <p class="bar"><b>আজকের ক্লাস</b><span>দিন ১</span></p>
+            <div class="video"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ffd32a"/><path d="M26 20v24l20-12z" fill="#1e1b4b"/></svg><i></i></div>
+            <p class="name">মাইন্ডসেট</p>
+            <ul><li class="ok">ভিডিও দেখা</li><li class="ok">আজকের কাজ</li><li>কুইজ</li></ul>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </header>
