@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Course;
 use App\Models\CourseDay;
 use App\Models\User;
@@ -97,5 +98,39 @@ class SkillSiteTest extends TestCase
             'password' => 'secret1234', 'password_confirmation' => 'secret1234',
         ])->assertSessionHasNoErrors()->assertRedirect($this->academy.'/skill/'.$course->slug.'#enroll');
         $this->assertSame('01712345678', User::where('email', 'rahim@example.com')->value('phone'));
+    }
+
+    public function test_shop_customer_logs_in_on_the_academy_with_mobile_number(): void
+    {
+        $customer = User::factory()->create(['phone' => '01712345678', 'password' => 'secret1234']);
+        $other = User::factory()->create(['phone' => '+8801712345678', 'password' => 'different99']);
+        $admin = User::factory()->create(['phone' => '01812345678', 'password' => 'secret1234', 'role' => Role::Admin]);
+        $login = fn (string $id, string $password) => $this->post($this->academy.'/login', ['email' => $id, 'password' => $password]);
+
+        $this->get($this->academy.'/login')->assertOk()->assertSee('মোবাইল নম্বর বা ইমেইল');
+        $login('01712345678', 'wrong-pass')->assertSessionHasErrors('email');
+        $login('01712345678@example.com', 'secret1234')->assertSessionHasErrors('email');
+        $login('01812345678', 'secret1234')->assertSessionHasErrors('email'); // staff: email only
+        $login('017123', 'secret1234')->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $login('০১৭১২-৩৪৫৬৭৮', 'secret1234')->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertAuthenticatedAs($customer);
+        $this->post($this->academy.'/logout');
+        $login('+8801712345678', 'different99')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($other);
+        $this->post($this->academy.'/logout');
+        $customer->update(['email' => '01712345678@example.com']); // an email made of a number is still an email
+        $login($customer->email, 'secret1234')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($customer);
+        $this->post($this->academy.'/logout');
+
+        $customer->update(['is_active' => false]);
+        $login('01712345678', 'secret1234')->assertSessionHasErrors('email');
+        foreach (range(1, 5) as $i) {
+            $login('01712345678', 'wrong-pass');
+        }
+        $login('+88 01712345678', 'different99')->assertSessionHasErrors('email'); // too many tries
+        $this->assertGuest();
     }
 }

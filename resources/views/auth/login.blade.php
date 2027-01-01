@@ -1,7 +1,8 @@
 <x-auth-card title="লগইন">
     <form method="POST" action="{{ route('login') }}">
         @csrf
-        <x-field name="email" label="ইমেইল" type="email" required autofocus autocomplete="email" />
+        @if($onSkillSite ?? false)<p class="mb-4 text-sm text-gray-600">Paikarinin.com-এ আগে থেকে অ্যাকাউন্ট থাকলে সেই মোবাইল নম্বর ও পাসওয়ার্ড দিয়েই লগইন করুন।</p>@endif
+        <x-field name="email" label="মোবাইল নম্বর বা ইমেইল" required autofocus autocomplete="username" autocapitalize="none" />
         <x-field name="password" label="পাসওয়ার্ড" type="password" required autocomplete="current-password" />
         <div class="mb-4 flex items-center justify-between text-sm">
             <label class="flex items-center gap-2"><input type="checkbox" name="remember" class="rounded"> মনে রাখুন</label>
