@@ -11,13 +11,13 @@ use Illuminate\Http\Request;
 class SkillSite
 {
     /** Paths the academy serves itself; everything else on the subdomain goes to the shop. */
-    public const PATHS = ['/', 'skill', 'skill/*', 'my-courses', 'my-courses/*', 'partner', 'certificate/*', 'seminar', 'seminar/*', 'live', 'start',
+    public const PATHS = ['/', 'skill', 'skill/*', 'my-courses', 'my-courses/*', 'partner', 'certificate/*', 'seminar', 'seminar/*', 'live', 'start', 'start/*',
         'login', 'logout', 'register', 'forgot-password', 'reset-password', 'reset-password/*',
         'email/*', 'account', 'account/*', 'privacy', 'up'];
 
     /** Course pages that moved off the shop; old links there are sent to the academy. */
     public const MOVED = ['skill', 'skill/*', 'my-courses', 'my-courses/*', 'partner', 'certificate/*', 'courses', 'courses/*',
-        'seminar', 'seminar/*', 'live', 'start'];
+        'seminar', 'seminar/*', 'live', 'start', 'start/*'];
 
     public static function mainHost(): string
     {

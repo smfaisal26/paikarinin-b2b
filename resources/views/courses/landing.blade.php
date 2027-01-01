@@ -1,13 +1,18 @@
 {{-- Landing page for ads: self-contained styles, so it can go live without a new asset build. --}}
+@php
+    $bn = fn ($n) => strtr((string) $n, ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']);
+    $price = $course->isFree() ? 'ফ্রি' : '৳'.$bn(number_format((float) $course->fee));
+    $phone = $settings['site_phone'] ?? null;
+@endphp
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Digital Skill: ৯০ দিনের বাংলা কোর্স</title>
-<meta name="description" content="৯০ দিনে মাইন্ডসেট, ফেসবুক প্রোফাইল, AI ও অনলাইন ব্যবসা শিখুন বাংলায়। শুরু করুন ফ্রি অনলাইন সেমিনার দিয়ে।">
+<meta name="description" content="৯০ দিনে মাইন্ডসেট, ফেসবুক প্রোফাইল, AI ও অনলাইন ব্যবসা শিখুন বাংলায়। এখনই এনরোল করুন।">
 <meta property="og:title" content="৯০ দিনে ডিজিটাল স্কিল শিখুন, বাড়তি আয়ের পথ গড়ুন">
-<meta property="og:description" content="ফ্রি অনলাইন সেমিনারে রেজিস্ট্রেশন করুন।">
+<meta property="og:description" content="ধাপে ধাপে বাংলা ভিডিও ক্লাস, কাজ, কুইজ ও সার্টিফিকেট।">
 <meta property="og:image" content="{{ asset('images/landing/class.jpg') }}">
 <meta name="theme-color" content="#1e1b4b">
 <link rel="icon" type="image/png" href="{{ asset('images/icon-192.png') }}">
@@ -70,17 +75,13 @@ a{color:inherit}a:focus-visible,button:focus-visible,summary:focus-visible,input
 .join .in{display:grid;gap:36px}
 .join .lead{color:#dfe2ff}
 .join ol{margin-top:26px;display:grid;gap:18px;counter-reset:n}
-.join li{counter-increment:n;padding-left:52px;position:relative}
-.join li::before{content:counter(n,bengali);position:absolute;left:0;top:2px;width:36px;height:36px;border-radius:50%;background:var(--sun);color:var(--ink);font-weight:700;display:grid;place-items:center}
-form{background:#fff;color:var(--ink);border-radius:16px;padding:26px 22px}
-form h3{font-size:22px;margin-bottom:14px}
-.mb-4{margin-bottom:14px}.label{display:block;font-weight:600;font-size:16px;margin-bottom:4px}
-.input{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid #8b8ab0;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
-.input::placeholder{color:#74729a}.input[readonly]{background:#eef0ff}
-.error{margin-top:4px;color:#b91c1c;font-size:15px;font-weight:600}
-.same{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:10px;font-size:16px}.same input{width:20px;height:20px;accent-color:var(--indigo);flex:none}
-form .btn{width:100%}form .note{margin-top:10px;font-size:15px;color:var(--soft);text-align:center}
-.trap{position:absolute;left:-9999px}
+.join ol li{counter-increment:n;padding-left:52px;position:relative}
+.join ol li::before{content:counter(n,bengali);position:absolute;left:0;top:2px;width:36px;height:36px;border-radius:50%;background:var(--sun);color:var(--ink);font-weight:700;display:grid;place-items:center}
+.help{margin-top:26px;color:#dfe2ff}.help a{color:#fff;font-weight:600}
+.offer{background:#fff;color:var(--ink);border-radius:16px;padding:28px 24px}
+.price{font-size:56px;line-height:1.2;font-weight:700;margin-top:6px}
+.offer ul{margin-block:14px 22px}.offer ul li{padding:10px 0;border-top:1px solid #d9d8ea}
+.offer .btn{width:100%}.offer .note{margin-top:12px;font-size:16px;color:var(--soft);text-align:center}
 @media(min-width:860px){.join .in{grid-template-columns:1fr 460px;gap:72px;align-items:center}}
 
 .faq{display:grid;gap:24px}
@@ -109,8 +110,8 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
       <div class="say">
         <h1>৯০ দিনে ডিজিটাল স্কিল শিখুন, বাড়তি আয়ের পথ গড়ুন</h1>
         <p>প্রতিদিন ছোট একটি বাংলা ভিডিও ক্লাস আর একটি কাজ। চাকরি, ব্যবসা বা পড়াশোনা ঠিক রেখেই শেখা যায়।</p>
-        <a class="btn" href="#join">ফ্রি সেমিনারে রেজিস্ট্রেশন করুন</a>
-        <p class="note">অনলাইনে, Google Meet-এ। কোনো ফি নেই।</p>
+        <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
+        <p class="note">কোর্স ফি {{ $price }}। মেয়াদ {{ $bn($course->durationLabel()) }}।</p>
       </div>
       <div class="pic"><img src="{{ asset('images/landing/class.jpg') }}" width="950" height="850" alt="Digital Skill-এর ভিডিও ক্লাসে প্রশিক্ষক কথা বলছেন"></div>
     </div>
@@ -142,7 +143,9 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
       <li><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="10" width="48" height="36" rx="6" fill="currentColor"/><path d="M23 19v18l15-9z" fill="#ffd32a"/></svg><h3>ভিডিও দেখুন</h3><p>ছোট ক্লাস, নিজের সুবিধামতো সময়ে।</p></li>
       <li><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/><path d="M17 17h15M17 26h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M25 41l4-11 15-15 7 7-15 15z" fill="#ffd32a"/></svg><h3>কাজটা করুন</h3><p>ক্লাসের শেষে দেওয়া কাজ নিজের হাতে করা।</p></li>
       <li><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="currentColor"/><path d="M17 29l8 8 15-17" fill="none" stroke="#ffd32a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>কুইজ দিন</h3><p>কতটা বুঝলেন, সাথে সাথেই যাচাই।</p></li>
+      @if($course->certificate_enabled)
       <li><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M18 30l-5 22 15-7 15 7-5-22z" fill="#ffd32a"/><circle cx="28" cy="21" r="18" fill="currentColor"/><circle cx="28" cy="21" r="9" fill="none" stroke="#fff" stroke-width="3"/></svg><h3>সার্টিফিকেট নিন</h3><p>সব ক্লাস শেষ হলে অনলাইন সার্টিফিকেট।</p></li>
+      @endif
     </ul>
   </div>
 </section>
@@ -165,27 +168,32 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
 <section class="band join" id="join">
   <div class="in">
     <div>
-      <h2>আগে ফ্রি সেমিনারে আসুন, তারপর সিদ্ধান্ত নিন</h2>
-      <p class="lead">কোর্সে কী আছে, আপনার জন্য ঠিক কি না, সেমিনারে জেনে নিন।</p>
+      <h2>তিন ধাপে এনরোল করুন</h2>
       <ol>
-        <li><h3>ফর্মটি পূরণ করুন</h3>নাম, মোবাইল আর কয়েকটি তথ্য।</li>
-        <li><h3>সময় জেনে নিন</h3>আপনার নাম্বারে সেমিনারের সময় জানানো হবে।</li>
-        <li><h3>মোবাইল থেকেই জয়েন করুন</h3>Google Meet-এ সরাসরি কথা শুনুন।</li>
+        <li><h3>অ্যাকাউন্ট খুলুন</h3>নাম, মোবাইল ও ইমেইল দিয়ে খুলে অ্যাকাউন্ট ভেরিফাই করুন।</li>
+        @if($course->isFree())
+        <li><h3>ফ্রি ভর্তি হন</h3>কোর্সের পেজে একটি বাটন চাপলেই ভর্তি।</li>
+        <li><h3>ক্লাস শুরু করুন</h3>ভর্তির সাথে সাথেই ক্লাস খুলে যাবে।</li>
+        @else
+        <li><h3>ফি পাঠান</h3>বিকাশ, নগদ বা রকেটে পাঠিয়ে ট্রানজেকশন আইডি (TrxID) দিন।</li>
+        <li><h3>ক্লাস শুরু করুন</h3>পেমেন্ট যাচাই হলেই কোর্স চালু হয়ে যাবে।</li>
+        @endif
       </ol>
+      @if($phone)<p class="help">এনরোল করতে সমস্যা হলে কল করুন: <a href="tel:{{ $phone }}">{{ $phone }}</a></p>@endif
     </div>
-    <form method="POST" action="{{ route('seminar.store') }}">
-      @csrf
-      <h3>ফ্রি রেজিস্ট্রেশন</h3>
-      <x-field name="name" label="নাম" required maxlength="100" autocomplete="name" />
-      <x-field name="phone" label="মোবাইল নাম্বার" type="tel" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" />
-      <label class="same"><input type="checkbox" id="same-number"> এটাই আমার WhatsApp নাম্বার</label>
-      <x-field name="whatsapp" label="WhatsApp নাম্বার" type="tel" required maxlength="20" inputmode="tel" placeholder="01XXXXXXXXX" />
-      <x-field name="address" label="ঠিকানা" required maxlength="255" autocomplete="street-address" placeholder="এলাকা, জেলা" />
-      <x-field name="occupation" label="পেশা" required maxlength="100" placeholder="যেমন: ছাত্র, চাকরি, ব্যবসা, গৃহিণী" />
-      <div class="trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-      <button class="btn">রেজিস্ট্রেশন করুন</button>
-      <p class="note">সেমিনারের তথ্য জানাতে এই নাম্বারে যোগাযোগ করা হবে।</p>
-    </form>
+    <div class="offer">
+      <h3>{{ $course->title }}</h3>
+      <p class="price">{{ $price }}</p>
+      <ul>
+        <li>৯০ দিনের ধাপে ধাপে গাইডলাইন</li>
+        <li>বাংলা ভিডিও ক্লাস, কাজ ও কুইজ</li>
+        @if($course->days_count > 0 && $course->days_count < 90)<li>এখন {{ $bn($course->days_count) }} দিনের ক্লাস আছে, বাকিগুলো যোগ হচ্ছে</li>@endif
+        <li>মেয়াদ {{ $bn($course->durationLabel()) }}</li>
+        @if($course->certificate_enabled)<li>কোর্স শেষে অনলাইন সার্টিফিকেট</li>@endif
+      </ul>
+      <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
+      <p class="note">আগে থেকে অ্যাকাউন্ট আছে? <a href="{{ route('courses.start-enroll', ['login' => 1]) }}">লগইন করুন</a></p>
+    </div>
   </div>
 </section>
 
@@ -193,8 +201,13 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
   <div class="in faq">
     <h2>সাধারণ প্রশ্ন</h2>
     <div>
-      <details open><summary>সেমিনারে কি কোনো টাকা লাগবে?</summary><p>না, সেমিনার সম্পূর্ণ ফ্রি। কোর্সে ভর্তি হবেন কি না, সেটা পরে আপনার সিদ্ধান্ত।</p></details>
-      <details><summary>কোর্সের ফি কত?</summary><p>কোর্সের বর্তমান ফি ও মেয়াদ <a href="{{ route('courses.index') }}">কোর্সের পেজে</a> দেওয়া আছে।</p></details>
+      @unless($course->isFree())
+      <details open><summary>ফি কীভাবে দেব?</summary><p>বিকাশ, নগদ বা রকেটে {{ $price }} পাঠাবেন। কোন নাম্বারে পাঠাবেন, তা অ্যাকাউন্ট খোলার পর কোর্সের পেজেই দেখাবে।</p></details>
+      <details><summary>টাকা পাঠানোর পর কী হবে?</summary><p>কোর্সের পেজে ট্রানজেকশন আইডি জমা দিলে আমরা পেমেন্ট যাচাই করে কোর্স চালু করে দেব। এরপর "আমার স্কিল" থেকে ক্লাস শুরু করবেন।</p></details>
+      @endunless
+      @if($course->days_count > 0 && $course->days_count < 90)
+      <details><summary>সব ক্লাস কি এখনই পাব?</summary><p>এখন {{ $bn($course->days_count) }} দিনের ক্লাস দেওয়া আছে। বাকি ক্লাসগুলো ধাপে ধাপে যোগ হচ্ছে।</p></details>
+      @endif
       <details><summary>আমি একদম নতুন, পারব?</summary><p>ক্লাসগুলো শুরু থেকে ধাপে ধাপে সাজানো, ভাষা সহজ বাংলা। প্রতিদিনের কাজটুকু করে গেলে তাল মেলানো যায়।</p></details>
       <details><summary>চাকরি বা পড়াশোনার পাশে সময় হবে?</summary><p>ক্লাস ভিডিওতে, তাই নিজের সুবিধামতো সময়ে দেখা যায়। পুরো কোর্স ছোট ছোট ৯০ ভাগে ভাগ করা।</p></details>
       <details><summary>কোর্স করলে কি আয় নিশ্চিত?</summary><p>না, আয়ের কোনো নিশ্চয়তা নেই। কোর্সে স্কিল, গাইডলাইন ও টুলস দেওয়া হয়। আয় নির্ভর করে আপনি কতটা কাজে লাগান তার ওপর।</p></details>
@@ -212,22 +225,17 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
     <span>© {{ date('Y') }} Paikarinin.com</span>
   </div>
 </footer>
-<div class="stick off"><a class="btn" href="#join">ফ্রি সেমিনারে রেজিস্ট্রেশন</a></div>
+<div class="stick off"><a class="btn" href="{{ route('courses.start-enroll') }}">এনরোল করুন, {{ $price }}</a></div>
 <script>
 {
-  const $ = s => document.querySelector(s), same = $('#same-number'), phone = $('#phone'), wa = $('#whatsapp');
-  const sync = () => { if (same.checked) wa.value = phone.value; wa.readOnly = same.checked; };
-  same.addEventListener('change', sync);
-  phone.addEventListener('input', sync);
-  // The bottom button shows only between the hero's button and the form.
+  const $ = s => document.querySelector(s);
+  // The bottom button shows only between the hero's button and the price card.
   const seen = new Map(), stick = $('.stick');
   const watch = new IntersectionObserver(es => {
     es.forEach(e => seen.set(e.target, e.isIntersecting));
     stick.classList.toggle('off', [...seen.values()].some(Boolean));
   });
   [$('.say .btn'), $('#join')].forEach(el => watch.observe(el));
-  const bad = $('form .error');
-  if (bad) bad.parentElement.scrollIntoView({ block: 'center' });
 }
 </script>
 </body>

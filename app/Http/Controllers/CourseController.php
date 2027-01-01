@@ -24,6 +24,29 @@ class CourseController extends Controller
         ]);
     }
 
+    /** Landing page for ads: sells the first active course. */
+    public function landing(CourseService $courses): View
+    {
+        abort_unless($courses->enabled(), 404);
+
+        return view('courses.landing', [
+            'course' => Course::active()->withCount('days')->firstOrFail(),
+        ]);
+    }
+
+    /** "Enroll" on the landing page: new visitors sign up first, then come back to the course to pay. */
+    public function startEnroll(Request $request, CourseService $courses): RedirectResponse
+    {
+        abort_unless($courses->enabled(), 404);
+        $url = route('courses.show', Course::active()->firstOrFail()).'#enroll';
+        if ($request->user()) {
+            return redirect()->to($url);
+        }
+        $request->session()->put('url.intended', $url);
+
+        return redirect()->route($request->boolean('login') ? 'login' : 'register');
+    }
+
     public function show(Request $request, Course $course, CourseService $courses): View
     {
         abort_unless($courses->enabled() && $course->is_active, 404);
