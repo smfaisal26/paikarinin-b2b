@@ -12,7 +12,7 @@
 <title>Digital Skill: ৯০ দিনের বাংলা কোর্স</title>
 <meta name="description" content="৯০ দিনে মাইন্ডসেট, ফেসবুক প্রোফাইল, AI ও অনলাইন ব্যবসা শিখুন বাংলায়। এখনই এনরোল করুন।">
 <meta property="og:title" content="৯০ দিনে ডিজিটাল স্কিল শিখুন, সেকেন্ড ইনকাম শুরু করুন">
-<meta property="og:description" content="ধাপে ধাপে বাংলা ভিডিও ক্লাস, কাজ ও সার্টিফিকেট।">
+<meta property="og:description" content="ধাপে ধাপে বাংলা ভিডিও ক্লাস ও কাজ।">
 <meta property="og:image" content="{{ asset('images/icon-256.png') }}">
 <meta name="theme-color" content="#1e1b4b">
 <link rel="icon" type="image/png" href="{{ asset('images/icon-192.png') }}">
@@ -201,7 +201,6 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
       <ul>
         <li>৯০ দিনের ধাপে ধাপে গাইডলাইন</li>
         <li>বাংলা ভিডিও ক্লাস ও কাজ</li>
-        @if($course->certificate_enabled)<li>কোর্স শেষে অনলাইন সার্টিফিকেট</li>@endif
       </ul>
       <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
       <p class="note">আগে থেকে অ্যাকাউন্ট আছে? <a href="{{ route('courses.start-enroll', ['login' => 1]) }}">লগইন করুন</a></p>
