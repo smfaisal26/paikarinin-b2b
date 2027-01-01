@@ -36,7 +36,7 @@ Route::domain(SkillSite::host())->group(function () {
     Route::post('/live', [SeminarController::class, 'join'])->middleware('throttle:120,1')->name('seminar.join');
 
     Route::middleware('auth')->group(function () {
-        Route::post('/skill/{course}/enroll', [CourseController::class, 'enroll'])->middleware(['verified', 'throttle:10,1'])->name('courses.enroll');
+        Route::post('/skill/{course}/enroll', [CourseController::class, 'enroll'])->middleware('throttle:10,1')->name('courses.enroll');
         Route::get('/partner', [LearnController::class, 'partner'])->name('partner.index');
         Route::prefix('my-courses')->name('learn.')->group(function () {
             Route::get('/', [LearnController::class, 'index'])->name('index');

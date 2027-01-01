@@ -99,14 +99,6 @@
         </div>
     </header>
 
-    @auth
-        @if(auth()->user()->isCustomer() && ! auth()->user()->hasVerifiedEmail())
-            <div class="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">
-                কোর্সে ভর্তি হতে অ্যাকাউন্ট ভেরিফাই করুন। <a href="{{ route('verification.notice') }}" class="font-semibold underline">বিস্তারিত</a>
-            </div>
-        @endif
-    @endauth
-
     @if($errors->any() && ! request()->routeIs('login', 'register', 'password.*', 'account.*', 'seminar.*'))
         <div class="mx-auto mt-4 w-full max-w-7xl px-4">
             <div class="rounded-lg bg-red-50 px-4 py-3 text-red-700">@foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>

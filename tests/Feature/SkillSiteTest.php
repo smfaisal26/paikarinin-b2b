@@ -7,7 +7,7 @@ use App\Models\CourseDay;
 use App\Models\User;
 use App\Support\SkillSite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class SkillSiteTest extends TestCase
@@ -56,6 +56,7 @@ class SkillSiteTest extends TestCase
 
     public function test_landing_page_sells_the_course_and_brings_new_visitors_back_to_pay(): void
     {
+        Notification::fake();
         $this->get($this->academy.'/start')->assertNotFound();
         $course = Course::create(['title' => 'Digital Guide', 'fee' => 3500, 'duration_days' => 120, 'certificate_enabled' => true]);
         CourseDay::create(['course_id' => $course->id, 'day_number' => 1, 'title' => 'Day 1']);
@@ -69,12 +70,18 @@ class SkillSiteTest extends TestCase
         $this->post($this->academy.'/register', [
             'name' => 'Rahim', 'phone' => '01712345678', 'email' => 'rahim@example.com',
             'password' => 'secret1234', 'password_confirmation' => 'secret1234',
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect($page);
+        Notification::assertNothingSent();
 
-        $user = User::where('email', 'rahim@example.com')->sole();
-        $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]))
-            ->assertRedirect($page);
         $this->get($this->academy.'/start/enroll')->assertRedirect($page);
         $this->get($this->academy.'/skill/'.$course->slug)->assertOk()->assertSee('name="trx_id"', false);
+
+        // No verification needed to enroll, but the shop still hides prices and the cart.
+        $this->post($this->academy.'/skill/'.$course->slug.'/enroll', ['payment_method' => 'bkash', 'sender_number' => '01712345678', 'trx_id' => 'ABC123'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $user = User::where('email', 'rahim@example.com')->sole();
+        $this->assertDatabaseHas('course_enrollments', ['user_id' => $user->id, 'trx_id' => 'ABC123', 'status' => 'pending']);
+        $this->assertFalse($user->canViewPrices());
+        $this->get('http://'.SkillSite::mainHost().'/cart')->assertRedirect(route('verification.notice'));
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\CustomerGroup;
 use App\Models\User;
 use App\Support\Phone;
+use App\Support\SkillSite;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -47,7 +48,10 @@ class RegisterCustomer
             'is_active' => true,
         ]);
 
-        event(new Registered($user)); // sends the verification email
+        // Sends the verification code or email. Not needed on the academy; the shop offers it later.
+        if (! SkillSite::isCurrent()) {
+            event(new Registered($user));
+        }
 
         return $user;
     }
