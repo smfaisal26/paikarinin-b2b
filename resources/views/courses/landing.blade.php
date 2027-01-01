@@ -113,7 +113,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
 <header class="hero">
   <div class="in">
     <div class="top">
-      <a class="brand" href="{{ route('courses.index') }}">Digital Skill<small>by Paikarinin</small></a>
+      <a class="brand" href="{{ route('courses.index') }}">Digital Skill</a>
       <a class="login" href="{{ route('login') }}">লগইন</a>
     </div>
     <div class="split">

@@ -55,7 +55,7 @@
         <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
             <a href="{{ route('courses.index') }}" class="ds-logo shrink-0" aria-label="Digital Skill">
                 <span class="ds-logo-mark">🎓</span>
-                <span><span class="ds-logo-name block">Digital Skill</span><span class="ds-logo-sub block">by Paikarinin</span></span>
+                <span><span class="ds-logo-name block">Digital Skill</span></span>
             </a>
             <x-beta-badge />
 
