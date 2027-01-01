@@ -39,6 +39,15 @@ class SeminarGuestTest extends TestCase
             ->callAction('export')->assertFileDownloaded();
     }
 
+    public function test_landing_page_has_the_form_and_returns_there_on_errors(): void
+    {
+        $start = 'http://digitalskill.localhost/start';
+        $this->get($start)->assertOk()->assertSee('৯০ দিনে ডিজিটাল স্কিল')->assertSee('action="'.$this->url.'"', false);
+        $this->from($start)->post($this->url, [])->assertRedirect($start);
+        $this->get($start)->assertSee('এই ঘরটি পূরণ করুন।');
+        $this->get('http://localhost/start?fbclid=x')->assertRedirect($start.'?fbclid=x');
+    }
+
     public function test_every_field_and_a_valid_number_are_required(): void
     {
         $this->post($this->url, [])->assertSessionHasErrors(['name', 'phone', 'whatsapp', 'address', 'occupation']);

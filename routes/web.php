@@ -27,6 +27,7 @@ Route::domain(SkillSite::host())->group(function () {
     Route::permanentRedirect('/skill', '/');
     Route::get('/skill/{course}', [CourseController::class, 'show'])->name('courses.show');
     Route::get('/certificate/{code}', [CourseController::class, 'certificate'])->name('certificates.show');
+    Route::view('/start', 'seminar.start')->name('seminar.start');
     Route::get('/seminar', [SeminarController::class, 'create'])->name('seminar.create');
     Route::post('/seminar', [SeminarController::class, 'store'])->middleware('throttle:30,1')->name('seminar.store');
     Route::get('/seminar/thanks', [SeminarController::class, 'thanks'])->name('seminar.thanks');
