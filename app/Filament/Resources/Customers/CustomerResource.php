@@ -155,7 +155,7 @@ class CustomerResource extends Resource
                         ->label(fn (User $r) => $r->isPartner() ? 'পার্টনার থেকে বাদ দিন' : 'পার্টনার করুন')
                         ->icon(Heroicon::OutlinedUserGroup)->color(fn (User $r) => $r->isPartner() ? 'danger' : 'success')
                         ->requiresConfirmation()
-                        ->modalDescription('পার্টনাররা অর্ডার ও কোর্স রেফারেলে ৩ ধাপে (A, B, C) কমিশন পায়; সাধারণ কাস্টমার শুধু ধাপ A।')
+                        ->modalDescription('পার্টনাররা অর্ডার ও কোর্স রেফারেলে ৫ ধাপে (A থেকে E) কমিশন পায়; সাধারণ কাস্টমার শুধু ধাপ A।')
                         ->action(fn (User $r) => $r->forceFill(['partner_since' => $r->isPartner() ? null : now()])->save()),
                     Action::make('approve')->label('অনুমোদন দিন')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                         ->visible(fn (User $r) => $r->approved_at === null)

@@ -33,6 +33,8 @@ class Settings
         'referral_level_1' => 0.5,
         'referral_level_2' => 0.25,
         'referral_level_3' => 0.25,
+        'referral_level_4' => 0,
+        'referral_level_5' => 0,
         // Account verification: 'email' (link) or 'sms' (mobile OTP via the admin's own SMS gateway)
         'verification_method' => 'email',
         'sms_api_url' => '',
@@ -42,11 +44,13 @@ class Settings
         'sms_number_format' => '880',
         'sms_success_text' => '',
         'sms_otp_message' => 'আপনার Paikarinin ভেরিফিকেশন কোড: {code}। কোডটি ১০ মিনিট কার্যকর থাকবে, কাউকে বলবেন না।',
-        // Courses: share of the course fee paid to the student's upline (only partners get B and C)
+        // Courses: share of the course fee paid to the student's upline (only partners get B to E)
         'courses_enabled' => true,
         'course_referral_level_1' => 10,
         'course_referral_level_2' => 5,
         'course_referral_level_3' => 5,
+        'course_referral_level_4' => 0,
+        'course_referral_level_5' => 0,
         // Club: % of every course fee that goes to the club fund, and direct paid referrals needed to join
         'club_commission_percent' => 0,
         'club_referral_target' => 50,

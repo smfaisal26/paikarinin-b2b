@@ -4,6 +4,7 @@ namespace App\Filament\Resources\WalletTransactions;
 
 use App\Filament\Concerns\AdminOnly;
 use App\Models\WalletTransaction;
+use App\Services\WalletService;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -45,7 +46,7 @@ class WalletTransactionResource extends Resource
                 TextColumn::make('amount')->label('টাকা')->formatStateUsing(fn ($state) => ((float) $state > 0 ? '+' : '').'৳'.number_format((float) $state, 2))
                     ->color(fn ($state) => (float) $state >= 0 ? 'success' : 'danger'),
                 TextColumn::make('level')->label('ধাপ')->placeholder('—')->badge()
-                    ->formatStateUsing(fn ($state) => ['1' => 'A', '2' => 'B', '3' => 'C'][(string) $state] ?? $state),
+                    ->formatStateUsing(fn ($state) => WalletService::LEVEL_NAMES[(int) $state] ?? $state),
                 TextColumn::make('sourceUser.name')->label('যার অর্ডার থেকে')->placeholder('—')->toggleable(),
                 TextColumn::make('order.order_number')->label('অর্ডার')->placeholder('—')->toggleable(),
                 TextColumn::make('note')->label('বিবরণ')->wrap(),

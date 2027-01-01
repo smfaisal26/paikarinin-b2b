@@ -86,7 +86,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->hasMany(User::class, 'referred_by');
     }
 
-    /** Partners (course students) earn referral income on all 3 levels; others only on level 1. */
+    /** Partners (course students) earn referral income on all 5 levels; others only on level 1. */
     public function isPartner(): bool
     {
         return $this->partner_since !== null;

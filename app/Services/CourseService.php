@@ -399,7 +399,7 @@ class CourseService
     }
 
     /**
-     * Partner's team by level (who they referred, who those referred, and one more level).
+     * Partner's team by level (who they referred, who those referred, and so on).
      *
      * @return array<int, Collection<int, User>>
      */

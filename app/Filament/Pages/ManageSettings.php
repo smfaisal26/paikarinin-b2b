@@ -7,6 +7,7 @@ use App\Filament\Concerns\AdminOnly;
 use App\Services\Ai\ProductDescriptionWriter;
 use App\Services\Courier\SteadfastService;
 use App\Services\Sms\SmsService;
+use App\Services\WalletService;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -139,21 +140,25 @@ class ManageSettings extends Page
                 TextInput::make('invoice_shipping_note')->label('ডেলিভারি চার্জ নিয়ে নোট (ইনভয়েস, চেকআউট ও অর্ডার পেজে)')->columnSpanFull(),
             ]),
             Section::make('রেফারেল ওয়ালেট')->columns(3)
-                ->description('কেউ রেফারেন্স নাম্বার দিয়ে রেজিস্ট্রেশন করলে, তার প্রতিটি ডেলিভারি সম্পন্ন অর্ডারের পণ্যের দামের (ডেলিভারি চার্জ বাদে) উপর ৩ ধাপে কমিশন ওয়ালেটে জমা হয়।')
+                ->description('কেউ রেফারেন্স নাম্বার দিয়ে রেজিস্ট্রেশন করলে, তার প্রতিটি ডেলিভারি সম্পন্ন অর্ডারের পণ্যের দামের (ডেলিভারি চার্জ বাদে) উপর ৫ ধাপে কমিশন ওয়ালেটে জমা হয়।')
                 ->schema([
                     Toggle::make('referral_enabled')->label('রেফারেল চালু')->columnSpanFull(),
                     TextInput::make('referral_level_1')->label('ধাপ A: সরাসরি রেফারকারী')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
                     TextInput::make('referral_level_2')->label('ধাপ B: A-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
-                    TextInput::make('referral_level_3')->label('ধাপ C: B-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
-                        ->helperText('B আর C ধাপ কাস্টমারের অ্যাকাউন্টে দেখানো হয় না।'),
+                    TextInput::make('referral_level_3')->label('ধাপ C: B-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('referral_level_4')->label('ধাপ D: C-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('referral_level_5')->label('ধাপ E: D-কে যিনি রেফার করেছেন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
+                        ->helperText('B থেকে E ধাপ কাস্টমারের অ্যাকাউন্টে দেখানো হয় না।'),
                 ]),
             Section::make('কোর্স ও পার্টনার')->columns(3)
-                ->description('কোর্স ফি অনুমোদন হলে ফি-র এই % রেফারকারীদের ওয়ালেটে যায়। শুধু পার্টনাররা (কোর্সে ভর্তি) ধাপ B ও C পায়, অর্ডার ও কোর্স দুটোতেই; সাধারণ কাস্টমার শুধু ধাপ A।')
+                ->description('কোর্স ফি অনুমোদন হলে ফি-র এই % রেফারকারীদের ওয়ালেটে যায়। শুধু পার্টনাররা (কোর্সে ভর্তি) ধাপ B থেকে E পায়, অর্ডার ও কোর্স দুটোতেই; সাধারণ কাস্টমার শুধু ধাপ A।')
                 ->schema([
                     Toggle::make('courses_enabled')->label('কোর্স সিস্টেম চালু')->columnSpanFull(),
                     TextInput::make('course_referral_level_1')->label('কোর্স ফি: ধাপ A')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
                     TextInput::make('course_referral_level_2')->label('কোর্স ফি: ধাপ B (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
                     TextInput::make('course_referral_level_3')->label('কোর্স ফি: ধাপ C (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('course_referral_level_4')->label('কোর্স ফি: ধাপ D (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('course_referral_level_5')->label('কোর্স ফি: ধাপ E (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
                     TextInput::make('club_commission_percent')->label('ক্লাব কমিশন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
                         ->helperText('প্রতিটি কোর্স বিক্রির ফি থেকে এই % ক্লাব ফান্ডে জমবে। মাসে একবার সব ক্লাব মেম্বারের মধ্যে সমান ভাগ হবে (কোর্স › ক্লাব কমিশন)।'),
                     TextInput::make('club_referral_target')->label('ক্লাব মেম্বার হতে সরাসরি রেফার')->suffix('জন')->numeric()->integer()->minValue(1)->required()
@@ -203,7 +208,14 @@ class ManageSettings extends Page
 
     public function save(): void
     {
-        foreach ($this->form->getState() as $key => $value) {
+        $state = $this->form->getState();
+        if ($error = $this->commissionOverLimit($state)) {
+            Notification::make()->title('সেভ হয়নি')->body($error)->danger()->persistent()->send();
+
+            return;
+        }
+
+        foreach ($state as $key => $value) {
             if (in_array($key, Settings::SECRETS, true) && blank($value)) {
                 continue; // keep the saved secret
             }
@@ -214,6 +226,20 @@ class ManageSettings extends Page
 
         $this->form->fill(collect(Settings::all())->except(Settings::SECRETS)->all());
         Notification::make()->title('সেটিংস সেভ হয়েছে')->success()->send();
+    }
+
+    /** All commissions on one sale together can't be more than the sale itself. */
+    private function commissionOverLimit(array $state): ?string
+    {
+        $sum = fn (string $prefix) => collect(range(1, WalletService::LEVELS))->sum(fn ($l) => (float) ($state["{$prefix}{$l}"] ?? 0));
+        $order = round($sum('referral_level_'), 2);
+        $course = round($sum('course_referral_level_') + (float) ($state['club_commission_percent'] ?? 0), 2);
+
+        return match (true) {
+            $order > 100 => "অর্ডারের রেফারেল কমিশন (A থেকে E) মোট {$order}% হয়েছে, ১০০%-এর বেশি দেওয়া যাবে না।",
+            $course > 100 => "কোর্সের কমিশন (A থেকে E আর ক্লাব কমিশন) মোট {$course}% হয়েছে, ১০০%-এর বেশি দেওয়া যাবে না।",
+            default => null,
+        };
     }
 
     protected function getHeaderActions(): array

@@ -12,18 +12,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Referral wallet, 3 layers. When a customer's order is delivered:
+ * Referral wallet, 5 layers (A-E). When a customer's order is delivered:
  * A (who referred the customer) gets referral_level_1 %, A's referrer (B) gets
- * referral_level_2 %, B's referrer (C) gets referral_level_3 % of the product value
+ * referral_level_2 %, and so on up to E (referral_level_5 %), of the product value
  * (subtotal - discount, shipping excluded). Customers only see their own direct layer.
  *
- * Only partners (course students) earn on levels B and C; a non-partner upline is
+ * Only partners (course students) earn on levels B to E; a non-partner upline is
  * skipped at those levels and the chain continues above them. Course fees are shared
  * the same way, using the course_referral_level_* percentages.
  */
 class WalletService
 {
-    public const LEVELS = 3;
+    public const LEVELS = 5;
+
+    /** Names shown to the admin. */
+    public const LEVEL_NAMES = [1 => 'A', 2 => 'B', 3 => 'C', 4 => 'D', 5 => 'E'];
 
     /** @return array<int, float> level => percent */
     public function percents(string $prefix = 'referral_level_'): array
@@ -45,7 +48,7 @@ class WalletService
     }
 
     /**
-     * Walks up to 3 referrers above $buyer. Level 1 is paid to anyone; levels 2-3 only to partners.
+     * Walks up to LEVELS referrers above $buyer. Level 1 is paid to anyone; levels 2 and up only to partners.
      *
      * @param  callable(User $upline, int $level): ?WalletTransaction  $pay
      * @return array<int, WalletTransaction>
