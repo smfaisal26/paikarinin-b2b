@@ -119,7 +119,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
         <h1>৯০ দিনে ডিজিটাল স্কিল শিখুন, সেকেন্ড ইনকাম শুরু করুন</h1>
         <p>প্রতিদিন ছোট একটি বাংলা ভিডিও ক্লাস আর একটি কাজ। চাকরি, ব্যবসা বা পড়াশোনা ঠিক রেখেই সেকেন্ড ইনকাম করুন।</p>
         <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
-        <p class="note">কোর্স ফি {{ $price }}। মেয়াদ {{ $bn($course->durationLabel()) }}।</p>
+        <p class="note">কোর্স ফি {{ $price }}</p>
       </div>
       <div class="pic" aria-hidden="true">
         <div class="phone">
@@ -205,7 +205,6 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
         <li>৯০ দিনের ধাপে ধাপে গাইডলাইন</li>
         <li>বাংলা ভিডিও ক্লাস, কাজ ও কুইজ</li>
         @if($course->days_count > 0 && $course->days_count < 90)<li>এখন {{ $bn($course->days_count) }} দিনের ক্লাস আছে, বাকিগুলো যোগ হচ্ছে</li>@endif
-        <li>মেয়াদ {{ $bn($course->durationLabel()) }}</li>
         @if($course->certificate_enabled)<li>কোর্স শেষে অনলাইন সার্টিফিকেট</li>@endif
       </ul>
       <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>

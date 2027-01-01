@@ -61,8 +61,8 @@ class SkillSiteTest extends TestCase
         CourseDay::create(['course_id' => $course->id, 'day_number' => 1, 'title' => 'Day 1']);
         $page = $this->academy.'/skill/'.$course->slug.'#enroll';
 
-        $this->get($this->academy.'/start')->assertOk()->assertSee('৳৩,৫০০')->assertSee('১২০ দিন')
-            ->assertSee('এখন ১ দিনের ক্লাস আছে')->assertSee($this->academy.'/start/enroll', false)->assertDontSee('সেমিনার');
+        $this->get($this->academy.'/start')->assertOk()->assertSee('৳৩,৫০০')
+            ->assertSee('এখন ১ দিনের ক্লাস আছে')->assertSee($this->academy.'/start/enroll', false)->assertDontSee('সেমিনার')->assertDontSee('১২০ দিন');
 
         $this->get($this->academy.'/start/enroll?login=1')->assertRedirect(route('login'));
         $this->get($this->academy.'/start/enroll')->assertRedirect(route('register'));
