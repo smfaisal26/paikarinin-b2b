@@ -158,7 +158,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
     <h2>প্রতিদিনের ক্লাস যেভাবে চলে</h2>
     <ul class="flow">
       <li><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="10" width="48" height="36" rx="6" fill="currentColor"/><path d="M23 19v18l15-9z" fill="#ffd32a"/></svg><h3>ভিডিও দেখুন</h3><p>ছোট ক্লাস, নিজের সুবিধামতো সময়ে।</p></li>
-      <li><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/><path d="M17 17h15M17 26h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M25 41l4-11 15-15 7 7-15 15z" fill="#ffd32a"/></svg><h3>কাজটা করুন</h3><p>ক্লাসের শেষে দেওয়া কাজ নিজের হাতে করা।</p></li>
+      <li><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/><path d="M17 17h15M17 26h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M25 41l4-11 15-15 7 7-15 15z" fill="#ffd32a"/></svg><h3>প্রাকটিস করুন</h3><p>ভিডিও দেখে প্রাকটিস করুন।</p></li>
       <li><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="currentColor"/><path d="M17 29l8 8 15-17" fill="none" stroke="#ffd32a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>কুইজ দিন</h3><p>কতটা বুঝলেন, সাথে সাথেই যাচাই।</p></li>
       @if($course->certificate_enabled)
       <li><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M18 30l-5 22 15-7 15 7-5-22z" fill="#ffd32a"/><circle cx="28" cy="21" r="18" fill="currentColor"/><circle cx="28" cy="21" r="9" fill="none" stroke="#fff" stroke-width="3"/></svg><h3>সার্টিফিকেট নিন</h3><p>সব ক্লাস শেষ হলে অনলাইন সার্টিফিকেট।</p></li>
