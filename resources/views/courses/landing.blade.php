@@ -11,7 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Digital Skill: ৯০ দিনের বাংলা কোর্স</title>
 <meta name="description" content="৯০ দিনে মাইন্ডসেট, ফেসবুক প্রোফাইল, AI ও অনলাইন ব্যবসা শিখুন বাংলায়। এখনই এনরোল করুন।">
-<meta property="og:title" content="৯০ দিনে ডিজিটাল স্কিল শিখুন, বাড়তি আয়ের পথ গড়ুন">
+<meta property="og:title" content="৯০ দিনে ডিজিটাল স্কিল শিখুন, সেকেন্ড ইনকাম শুরু করুন">
 <meta property="og:description" content="ধাপে ধাপে বাংলা ভিডিও ক্লাস, কাজ, কুইজ ও সার্টিফিকেট।">
 <meta property="og:image" content="{{ asset('images/icon-256.png') }}">
 <meta name="theme-color" content="#1e1b4b">
@@ -116,7 +116,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
     </div>
     <div class="split">
       <div class="say">
-        <h1>৯০ দিনে ডিজিটাল স্কিল শিখুন, বাড়তি আয়ের পথ গড়ুন</h1>
+        <h1>৯০ দিনে ডিজিটাল স্কিল শিখুন, সেকেন্ড ইনকাম শুরু করুন</h1>
         <p>প্রতিদিন ছোট একটি বাংলা ভিডিও ক্লাস আর একটি কাজ। চাকরি, ব্যবসা বা পড়াশোনা ঠিক রেখেই শেখা যায়।</p>
         <a class="btn" href="{{ route('courses.start-enroll') }}">এখনই এনরোল করুন</a>
         <p class="note">কোর্স ফি {{ $price }}। মেয়াদ {{ $bn($course->durationLabel()) }}।</p>
