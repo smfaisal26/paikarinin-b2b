@@ -174,6 +174,12 @@ class WalletService
         });
     }
 
+    /** One member's share of the monthly club fund. */
+    public function creditClub(User $user, float $amount, string $note): WalletTransaction
+    {
+        return $this->record($user, $amount, 'club_commission', $note);
+    }
+
     private function record(User $user, float $amount, string $type, string $note, array $extra = []): WalletTransaction
     {
         $tx = WalletTransaction::create([

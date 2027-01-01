@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CourseService
 {
-    public function __construct(private WalletService $wallet) {}
+    public function __construct(private WalletService $wallet, private ClubService $club) {}
 
     public function enabled(): bool
     {
@@ -128,6 +128,7 @@ class CourseService
                 $student->forceFill(['partner_since' => now()])->save();
             }
             $this->wallet->creditCourseReferral($enrollment);
+            $this->club->collect($enrollment);
             Activity::log('course.enrollment_approved', "{$student->name}: কোর্স \"{$course->title}\" ভর্তি অনুমোদন", $enrollment);
 
             return $enrollment->fresh();
@@ -159,6 +160,7 @@ class CourseService
             $this->lockStatus($enrollment, EnrollmentStatus::Active);
             $enrollment->update(['status' => EnrollmentStatus::Cancelled, 'admin_note' => $note ?? $enrollment->admin_note]);
             $this->wallet->reverseCourseReferral($enrollment);
+            $this->club->refund($enrollment);
             $student = $enrollment->user;
             $stillPartner = CourseEnrollment::where('user_id', $student->id)->active()
                 ->whereHas('course', fn ($q) => $q->where('makes_partner', true))->exists();

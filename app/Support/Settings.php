@@ -47,6 +47,9 @@ class Settings
         'course_referral_level_1' => 10,
         'course_referral_level_2' => 5,
         'course_referral_level_3' => 5,
+        // Club: % of every course fee that goes to the club fund, and direct paid referrals needed to join
+        'club_commission_percent' => 0,
+        'club_referral_target' => 50,
         'course_complete_percent' => 90,
         'course_payment_numbers' => "বিকাশ (পার্সোনাল): 01XXXXXXXXX\nনগদ (পার্সোনাল): 01XXXXXXXXX",
         'course_payment_instructions' => 'উপরের যেকোনো নম্বরে কোর্স ফি "সেন্ড মানি" করুন, তারপর যে নম্বর থেকে পাঠিয়েছেন ও ট্রানজেকশন আইডি (TrxID) নিচে লিখুন। অ্যাডমিন যাচাই করলেই কোর্স চালু হবে।',

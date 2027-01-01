@@ -44,6 +44,17 @@
                 <p class="mt-1 text-2xl font-bold">৳{{ number_format($bonus, 2) }}</p>
             </section>
         @endif
+        @if($club || $clubEarned > 0)
+            <section class="card p-4">
+                <p class="text-sm font-semibold">🏆 ক্লাব কমিশন</p>
+                <p class="mt-1 text-2xl font-bold">৳{{ number_format($clubEarned, 2) }}</p>
+                @if($club && $club['member'])
+                    <p class="mt-1 text-sm font-semibold text-green-700">✅ আপনি ক্লাব মেম্বার</p>
+                @elseif($club)
+                    <p class="mt-1 text-sm text-gray-600">ক্লাব মেম্বার হতে {{ $club['target'] }} জন সরাসরি রেফার করা শিক্ষার্থী লাগবে। আপনার হয়েছে {{ $club['count'] }} জন।</p>
+                @endif
+            </section>
+        @endif
     </div>
 
     <h2 class="mb-2 mt-8 text-lg font-bold">ওয়ালেটের হিসাব</h2>

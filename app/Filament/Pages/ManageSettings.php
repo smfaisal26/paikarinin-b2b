@@ -154,6 +154,10 @@ class ManageSettings extends Page
                     TextInput::make('course_referral_level_1')->label('কোর্স ফি: ধাপ A')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
                     TextInput::make('course_referral_level_2')->label('কোর্স ফি: ধাপ B (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
                     TextInput::make('course_referral_level_3')->label('কোর্স ফি: ধাপ C (শুধু পার্টনার)')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('club_commission_percent')->label('ক্লাব কমিশন')->suffix('%')->numeric()->minValue(0)->maxValue(100)->required()
+                        ->helperText('প্রতিটি কোর্স বিক্রির ফি থেকে এই % ক্লাব ফান্ডে জমবে। মাসে একবার সব ক্লাব মেম্বারের মধ্যে সমান ভাগ হবে (কোর্স › ক্লাব কমিশন)।'),
+                    TextInput::make('club_referral_target')->label('ক্লাব মেম্বার হতে সরাসরি রেফার')->suffix('জন')->numeric()->integer()->minValue(1)->required()
+                        ->helperText('যাদের কোর্স ফি অনুমোদন হয়েছে শুধু তাদের ধরা হয়।'),
                     TextInput::make('course_complete_percent')->label('ভিডিও কত % দেখলে সম্পন্ন')->suffix('%')->numeric()->integer()->minValue(1)->maxValue(100)->required(),
                     Textarea::make('course_payment_numbers')->label('পেমেন্ট নম্বর (কোর্স পেজে দেখাবে)')->rows(3)->columnSpan(2),
                     Textarea::make('course_payment_instructions')->label('পেমেন্টের নির্দেশনা')->rows(3)->columnSpanFull(),

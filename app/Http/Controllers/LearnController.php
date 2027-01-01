@@ -8,6 +8,7 @@ use App\Models\CourseFile;
 use App\Models\CourseLesson;
 use App\Models\CourseNotice;
 use App\Models\WalletTransaction;
+use App\Services\ClubService;
 use App\Services\CourseService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +32,7 @@ class LearnController extends Controller
         ]);
     }
 
-    public function partner(Request $request, CourseService $courses, WalletService $wallet): View
+    public function partner(Request $request, CourseService $courses, WalletService $wallet, ClubService $club): View
     {
         $user = $request->user();
 
@@ -39,6 +40,8 @@ class LearnController extends Controller
             'user' => $user,
             'team' => $courses->team($user),
             'orderPercents' => $wallet->percents(),
+            'club' => $club->percent() > 0 ? ['count' => $club->paidReferrals($user), 'target' => $club->target(), 'member' => $club->isMember($user)] : null,
+            'clubEarned' => (float) WalletTransaction::where('user_id', $user->id)->where('type', 'club_commission')->sum('amount'),
             'coursePercents' => $wallet->percents('course_referral_level_'),
             'earnings' => WalletTransaction::where('user_id', $user->id)
                 ->whereIn('type', ['referral', 'course_referral', 'course_reversal'])
