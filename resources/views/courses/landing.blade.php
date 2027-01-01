@@ -127,7 +127,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer b{
             <p class="bar"><b>আজকের ক্লাস</b><span>দিন ১</span></p>
             <div class="video"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ffd32a"/><path d="M26 20v24l20-12z" fill="#1e1b4b"/></svg><i></i></div>
             <p class="name">মাইন্ডসেট</p>
-            <ul><li class="ok">ভিডিও দেখা</li><li class="ok">আজকের কাজ</li><li>গাইড লাইন</li></ul>
+            <ul><li class="ok">ভিডিও দেখা</li><li class="ok">প্রাকটিস</li><li>সেকেন্ড ইনকাম শুরু করুন</li></ul>
           </div>
         </div>
       </div>
