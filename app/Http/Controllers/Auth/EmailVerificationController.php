@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 /** Account verification: email link, or mobile OTP when admin turned that on. */
 class EmailVerificationController extends Controller
 {
-    private const DONE = 'অ্যাকাউন্ট ভেরিফাই হয়েছে! এখন পাইকারি দাম দেখতে পাবেন।';
+    private const DONE = 'অ্যাকাউন্ট ভেরিফাই হয়েছে! এখন পাইকারি দাম দেখতে ও কোর্সে ভর্তি হতে পারবেন।';
 
     public function notice(Request $request, OtpService $otp)
     {
@@ -32,7 +32,7 @@ class EmailVerificationController extends Controller
     {
         $request->fulfill();
 
-        return redirect()->route('home')->with('status', self::DONE);
+        return redirect()->intended(route('home'))->with('status', self::DONE);
     }
 
     public function resend(Request $request, OtpService $otp): RedirectResponse
@@ -59,7 +59,7 @@ class EmailVerificationController extends Controller
             $otp->verify($user, $data['code']);
         }
 
-        return redirect()->route('home')->with('status', self::DONE);
+        return redirect()->intended(route('home'))->with('status', self::DONE);
     }
 
     /** Wrong number typed at signup: fix it and get a fresh code (only before verification). */

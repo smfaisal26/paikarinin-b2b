@@ -17,7 +17,7 @@
         </div>
 
         <aside>
-            <div class="card sticky top-24 p-5">
+            <div id="enroll" class="card sticky top-24 scroll-mt-24 p-5">
                 <p class="text-3xl font-bold text-brand-700">{{ $course->isFree() ? 'ফ্রি' : '৳'.number_format((float) $course->fee) }}</p>
                 <p class="mt-1 text-sm text-gray-600">মেয়াদ: {{ $course->durationLabel() }} · {{ $course->days->count() }} দিনের ক্লাস</p>
 
